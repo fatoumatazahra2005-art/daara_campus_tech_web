@@ -1,1 +1,86 @@
-/* You can add global styles to this file, and also import other style files */
+@import "tailwindcss";
+
+/* Palette Dara Campus Tech : utilisable en classes Tailwind (bg-dara-primary, text-dara-text…) */
+@theme {
+  --color-dara-primary: #6A2FC0;
+  --color-dara-primary-dark: #2B1A5E;
+  --color-dara-primary-light: #EDE4FB;
+  --color-dara-accent: #F7881F;
+  --color-dara-accent-text: #C2410C;
+
+  --color-dara-bg: #F7F2FE;
+  --color-dara-surface: #FFFFFF;
+  --color-dara-border: #E6DAF8;
+
+  --color-dara-text: #2B1A5E;
+  --color-dara-text-secondary: #5B4D86;
+  --color-dara-text-hint: #9B8BC4;
+
+  --color-dara-success: #1FA971;
+  --color-dara-warning: #F5A524;
+  --color-dara-error: #E5484D;
+  --color-dara-info: #3B82F6;
+  --color-dara-neutral: #8E8AA3;
+  --color-dara-star: #F9B208;
+
+  --radius-dara-card: 24px;
+  --radius-dara-pill: 28px;
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-dara-bg);
+  color: var(--color-dara-text);
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.snack-erreur {
+  --mat-snack-bar-container-color: #E5484D;
+  --mat-snack-bar-supporting-text-color: #FFFFFF;
+  --mat-snack-bar-button-color: #FFFFFF;
+}
+
+/* ============== Dara : composants admin partagés ============== */
+.dc-carte { background: #fff; border: 1px solid #e6daf8; border-radius: 24px; overflow: hidden; }
+
+.dc-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.65rem; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
+.dc-badge .mat-icon { width: 14px; height: 14px; font-size: 14px; }
+
+.dc-avatar { flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 999px;
+  background: linear-gradient(135deg, #6a2fc0, #2b1a5e); color: #fff; font-weight: 800; }
+
+.dc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; height: 2.6rem;
+  padding: 0 1.1rem; border-radius: 999px; font-weight: 700; font-size: 0.88rem; white-space: nowrap;
+  transition: background 0.15s; }
+.dc-btn .mat-icon { width: 19px; height: 19px; font-size: 19px; }
+.dc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.dc-btn-primaire { background: #6a2fc0; color: #fff; }
+.dc-btn-primaire:hover:not(:disabled) { background: #2b1a5e; }
+.dc-btn-accent { background: #f7881f; color: #fff; }
+.dc-btn-accent:hover:not(:disabled) { background: #e0730c; }
+.dc-btn-secondaire { background: #ede4fb; color: #6a2fc0; }
+.dc-btn-secondaire:hover:not(:disabled) { background: #e0d2f7; }
+.dc-btn-fantome { background: #fff; color: #5b4d86; border: 1px solid #e6daf8; }
+.dc-btn-fantome:hover:not(:disabled) { background: #f7f2fe; }
+.dc-btn-danger { background: #fff; color: #e5484d; border: 1px solid #f7c6c8; }
+.dc-btn-danger:hover:not(:disabled) { background: #fdecec; }
+
+.dc-champ { display: flex; flex-direction: column; gap: 0.35rem; }
+.dc-champ > span { font-size: 0.82rem; font-weight: 700; color: #2b1a5e; }
+.dc-champ input, .dc-champ select, .dc-champ textarea {
+  height: 2.9rem; padding: 0 1rem; border-radius: 14px; border: 1px solid #e6daf8; background: #fff;
+  color: #2b1a5e; outline: none; transition: border-color 0.15s, box-shadow 0.15s; width: 100%; }
+.dc-champ input:focus, .dc-champ select:focus { border-color: #6a2fc0; box-shadow: 0 0 0 3px rgb(106 47 192 / 0.15); }
+.dc-champ.dc-erreur input, .dc-champ.dc-erreur select { border-color: #e5484d; }
+.dc-champ small { font-size: 0.78rem; color: #9b8bc4; }
+.dc-champ.dc-erreur small { color: #e5484d; font-weight: 600; }
+
+.dc-alerte { display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border-radius: 16px;
+  font-size: 0.9rem; font-weight: 600; }
+.dc-alerte-erreur { background: #fdecec; color: #b42328; }
+.dc-alerte-info { background: #f7f2fe; color: #5b4d86; }
+
+.dc-vide { display: flex; flex-direction: column; align-items: center; padding: 3.5rem 1rem; text-align: center; }
+.dc-vide > .mat-icon { width: 46px; height: 46px; font-size: 46px; }

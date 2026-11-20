@@ -1,0 +1,171 @@
+<!-- ============== En-tête ============== -->
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Utilisateurs</h2>
+    <p class="text-dara-text-secondary mt-1">Gérez les comptes des apprenants, encadreurs et administrateurs.</p>
+  </div>
+  <a routerLink="/admin/utilisateurs/ajouter" class="dc-btn dc-btn-accent">
+    <mat-icon>person_add</mat-icon> Ajouter un compte
+  </a>
+</div>
+
+<!-- ============== Filtres ============== -->
+<div class="filtres">
+  <nav class="onglets" aria-label="Filtrer par rôle">
+    @for (o of ongletsRole; track o.libelle) {
+      <button type="button" class="onglet" [class.onglet-actif]="role() === o.valeur" (click)="choisirRole(o.valeur)">
+        <mat-icon>{{ o.icone }}</mat-icon> {{ o.libelle }}
+      </button>
+    }
+  </nav>
+
+  <div class="flex flex-wrap gap-2">
+    <select class="select-statut" [ngModel]="statut()" (ngModelChange)="choisirStatut($event)">
+      @for (f of filtresStatut; track f.libelle) {
+        <option [ngValue]="f.valeur">{{ f.libelle }}</option>
+      }
+    </select>
+
+    <label class="recherche">
+      <mat-icon>search</mat-icon>
+      <input type="search" placeholder="Nom, prénom ou e-mail…" [ngModel]="recherche()" (ngModelChange)="surRecherche($event)" />
+    </label>
+  </div>
+</div>
+
+<!-- ============== Tableau ============== -->
+<section class="dc-carte">
+  @if (chargement() && utilisateurs().length === 0) {
+    <div class="p-6 space-y-3">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="h-14 rounded-2xl bg-dara-bg animate-pulse"></div>
+      }
+    </div>
+
+  } @else if (erreur()) {
+    <div class="dc-vide">
+      <mat-icon class="text-dara-error">cloud_off</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">Impossible de charger les utilisateurs.</p>
+      <p class="text-sm text-dara-text-secondary mt-1">{{ erreur() }}</p>
+      <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger(page())">Réessayer</button>
+    </div>
+
+  } @else if (utilisateurs().length === 0) {
+    <div class="dc-vide">
+      <mat-icon class="text-dara-primary">person_search</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">Aucun utilisateur trouvé.</p>
+      <p class="text-sm text-dara-text-secondary mt-1">Modifiez les filtres ou la recherche.</p>
+    </div>
+
+  } @else {
+    <div class="overflow-x-auto" [class.opacity-60]="chargement()">
+      <table class="tableau">
+        <thead>
+        <tr>
+          <th>Utilisateur</th>
+          <th>Rôle</th>
+          <th>Statut</th>
+          <th class="hidden lg:table-cell">Téléphone</th>
+          <th class="hidden md:table-cell">Inscrit le</th>
+          <th class="text-right">Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (u of utilisateurs(); track u.id) {
+            @let r = roleDe(u);
+            @let s = statutDe(u);
+            <tr>
+              <td>
+                <a [routerLink]="['/admin/utilisateurs/details', u.id]" class="flex items-center gap-3 min-w-[15rem]">
+                  <span class="dc-avatar avatar">{{ initiales(u) }}</span>
+                  <span class="min-w-0">
+                    <span class="nom">
+                      {{ nomComplet(u) }}
+                      @if (u.id === moiId()) { <span class="moi">vous</span> }
+                    </span>
+                    <span class="email">{{ u.email }}</span>
+                  </span>
+                </a>
+              </td>
+              <td>
+                @if (r && roles[r]; as a) {
+                  <span class="dc-badge" [style.background]="a.fond" [style.color]="a.couleur">
+                    <mat-icon>{{ a.icone }}</mat-icon> {{ a.libelle }}
+                  </span>
+                }
+              </td>
+              <td>
+                @if (s && statuts[s]; as a) {
+                  <span class="dc-badge" [style.background]="a.fond" [style.color]="a.couleur">
+                    <mat-icon>{{ a.icone }}</mat-icon> {{ a.libelle }}
+                  </span>
+                }
+              </td>
+              <td class="hidden lg:table-cell text-dara-text-secondary">{{ u.telephone || '—' }}</td>
+              <td class="hidden md:table-cell text-dara-text-secondary">
+                {{ u.created_at ? (u.created_at | date: 'dd/MM/yyyy') : '—' }}
+              </td>
+              <td class="text-right">
+                <button type="button" class="btn-menu" [matMenuTriggerFor]="menu" aria-label="Actions">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+
+                <mat-menu #menu="matMenu" xPosition="before">
+                  <a mat-menu-item [routerLink]="['/admin/utilisateurs/details', u.id]">
+                    <mat-icon>visibility</mat-icon> Voir le profil
+                  </a>
+                  @if (peutModifier(u)) {
+                    <a mat-menu-item [routerLink]="['/admin/utilisateurs/modifier', u.id]">
+                      <mat-icon>edit</mat-icon> Modifier
+                    </a>
+                  }
+                  @for (a of actions(u); track a.libelle) {
+                    <button mat-menu-item (click)="demander(u, a)" [class.item-danger]="a.danger">
+                      <mat-icon>{{ a.icone }}</mat-icon> {{ a.libelle }}
+                    </button>
+                  }
+                  @if (peutSupprimer(u)) {
+                    <button mat-menu-item class="item-danger" (click)="demander(u, 'supprimer')">
+                      <mat-icon>delete</mat-icon> Supprimer
+                    </button>
+                  }
+                </mat-menu>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pied">
+      <span class="text-sm text-dara-text-secondary">{{ total() }} utilisateur(s)</span>
+      @if (dernierePage() > 1) {
+        <div class="flex gap-1">
+          <button type="button" class="page" [disabled]="page() === 1" (click)="allerPage(page() - 1)">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+          @for (p of pages(); track p) {
+            <button type="button" class="page" [class.page-active]="p === page()" (click)="allerPage(p)">{{ p }}</button>
+          }
+          <button type="button" class="page" [disabled]="page() === dernierePage()" (click)="allerPage(page() + 1)">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+      }
+    </footer>
+  }
+</section>
+
+<!-- ============== Confirmation ============== -->
+@if (demande(); as d) {
+  <app-confirmation
+    [titre]="titreDemande(d)"
+    [message]="messageDemande(d)"
+    [icone]="d.action === 'supprimer' ? 'delete' : d.action.icone"
+    [libelleConfirmer]="d.action === 'supprimer' ? 'Supprimer' : d.action.libelle"
+    [danger]="d.action === 'supprimer' || d.action.danger"
+    [enCours]="actionEnCours()"
+    (confirmer)="confirmer()"
+    (annuler)="demande.set(null)"
+  />
+}

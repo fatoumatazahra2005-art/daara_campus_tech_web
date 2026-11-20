@@ -1,0 +1,54 @@
+<article class="bloc" [attr.data-type]="bloc.type_bloc">
+
+  <!-- ============== En-tête : type + actions ============== -->
+  <header class="entete">
+    <span class="type">
+      <mat-icon>{{ typeInfo.icone }}</mat-icon>
+      {{ typeInfo.libelle }}
+    </span>
+
+    <div class="actions">
+      <button type="button" class="btn-icone" title="Modifier ce contenu" (click)="modifier.emit(bloc)">
+        <mat-icon>edit</mat-icon>
+      </button>
+      <button type="button" class="btn-icone btn-icone-danger" title="Supprimer ce contenu" (click)="supprimer.emit(bloc.id)">
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============== Contenu selon le type ============== -->
+  @switch (bloc.type_bloc) {
+
+    @case ('TEXTE') {
+      <!-- Le texte vient de l'éditeur riche (HTML) ; Angular le nettoie avant affichage. -->
+      <div class="texte" [innerHTML]="bloc.contenu"></div>
+    }
+
+    @case ('IMAGE') {
+      <figure class="image">
+        <img [src]="bloc.url_image" [alt]="bloc.alt || 'Image du chapitre'" loading="lazy" />
+        @if (bloc.alt) {
+          <figcaption>{{ bloc.alt }}</figcaption>
+        } @else {
+          <figcaption class="alerte">
+            <mat-icon>warning</mat-icon> Pas de texte alternatif (utile pour l'accessibilité)
+          </figcaption>
+        }
+      </figure>
+    }
+
+    @case ('CODE') {
+      <div class="code">
+        <div class="code-barre">
+          <span class="code-langage">{{ bloc.langage }}</span>
+          <button type="button" class="btn-copier" (click)="copierCode()">
+            <mat-icon>{{ copie() ? 'check' : 'content_copy' }}</mat-icon>
+            {{ copie() ? 'Copié !' : 'Copier' }}
+          </button>
+        </div>
+        <pre><code>{{ bloc.code }}</code></pre>
+      </div>
+    }
+  }
+</article>

@@ -1,0 +1,226 @@
+@if (afficher) {
+  <div class="fond" (click)="fermer.emit()">
+
+    <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-quiz" (click)="$event.stopPropagation()">
+
+      <!-- ============== En-tête ============== -->
+      <header class="entete">
+        <span class="entete-icone"><mat-icon>quiz</mat-icon></span>
+
+        <div class="flex-1 min-w-0">
+          <h2 id="titre-quiz" class="entete-titre">
+            {{ etapeActuelle === 1 ? (quizId !== null ? 'Paramètres du quiz' : 'Créer un quiz') : 'Questions du quiz' }}
+          </h2>
+          <p class="entete-sous-titre">
+            <mat-icon>menu_book</mat-icon>
+            {{ titreChapitre || 'Chapitre ' + chapitreQuizSelectionne }}
+          </p>
+        </div>
+
+        <button type="button" class="btn-fermer" title="Fermer (Échap)" (click)="fermer.emit()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </header>
+
+      <!-- ============== Étapes ============== -->
+      <div class="etapes">
+        <div class="etape">
+          <span class="etape-rond" [ngClass]="etapeActuelle === 1 ? 'etape-active' : 'etape-faite'">
+            @if (etapeActuelle === 2) { <mat-icon>check</mat-icon> } @else { 1 }
+          </span>
+          <span class="etape-libelle" [class.etape-libelle-actif]="etapeActuelle === 1">Paramètres</span>
+        </div>
+
+        <span class="etape-trait" [class.etape-trait-fait]="etapeActuelle === 2"></span>
+
+        <div class="etape">
+          <span class="etape-rond" [ngClass]="etapeActuelle === 2 ? 'etape-active' : 'etape-a-venir'">2</span>
+          <span class="etape-libelle" [class.etape-libelle-actif]="etapeActuelle === 2">
+            Questions
+            @if (questions.length) { <span class="compteur">{{ questions.length }}</span> }
+          </span>
+        </div>
+      </div>
+
+      <!-- ============== Contenu ============== -->
+      <div class="contenu">
+
+        @if (messageErreur) {
+          <div class="message-erreur" role="alert">
+            <mat-icon>error</mat-icon>
+            <span>{{ messageErreur }}</span>
+          </div>
+        }
+
+        <!-- ============== Quiz actif / inactif (dès que le quiz existe) ============== -->
+        @if (quizId !== null) {
+          <div class="etat-quiz" [class.etat-quiz-inactif]="!quizActif">
+            <mat-icon>{{ quizActif ? 'visibility' : 'visibility_off' }}</mat-icon>
+            <div class="flex-1 min-w-0">
+              <p class="font-bold">{{ quizActif ? 'Quiz actif' : 'Quiz désactivé' }}</p>
+              <p class="text-sm">
+                @if (quizActif) {
+                  Visible par les apprenants{{ nouveauQuiz.mode === 'EVALUATION' ? ' et exigé pour terminer le chapitre et le cours' : '' }}.
+                } @else {
+                  Invisible pour les apprenants et plus exigé. Les tentatives déjà passées sont conservées.
+                }
+              </p>
+            </div>
+            <button
+              type="button"
+              class="interrupteur"
+              [class.interrupteur-actif]="quizActif"
+              [disabled]="quizEnBascule"
+              [title]="quizActif ? 'Désactiver le quiz' : 'Activer le quiz'"
+              [attr.aria-label]="quizActif ? 'Désactiver le quiz' : 'Activer le quiz'"
+              (click)="basculerQuiz.emit()"
+            >
+              <span class="interrupteur-bouton"></span>
+            </button>
+          </div>
+        }
+
+        <!-- ÉTAPE 1 : PARAMÈTRES -->
+        @if (etapeActuelle === 1) {
+          <div class="space-y-5">
+
+            <label class="block">
+              <span class="libelle">Titre du quiz *</span>
+              <input type="text" [(ngModel)]="nouveauQuiz.titre" placeholder="Ex : Quiz sur les variables" class="champ" />
+            </label>
+
+            <div>
+              <span class="libelle">Mode du quiz *</span>
+              <div class="modes">
+                @for (mode of modes; track mode.valeur) {
+                  <button
+                    type="button"
+                    class="mode"
+                    [class.mode-actif]="nouveauQuiz.mode === mode.valeur"
+                    [attr.aria-pressed]="nouveauQuiz.mode === mode.valeur"
+                    (click)="nouveauQuiz.mode = mode.valeur"
+                  >
+                    <mat-icon>{{ mode.icone }}</mat-icon>
+                    <span>
+                      <span class="mode-libelle">{{ mode.libelle }}</span>
+                      <span class="mode-description">{{ mode.description }}</span>
+                    </span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <label class="block">
+                <span class="libelle">Durée limite (min)</span>
+                <input type="number" [(ngModel)]="nouveauQuiz.duree_limite" min="1" placeholder="Illimitée" class="champ" />
+                <span class="aide">Vide = sans limite de temps.</span>
+              </label>
+
+              <label class="block">
+                <span class="libelle">Seuil de réussite (%) *</span>
+                <input type="number" [(ngModel)]="nouveauQuiz.seuil_reussite" min="0" max="100" class="champ"
+                       [class.champ-erreur]="seuilInvalide" />
+                <span class="aide" [class.aide-erreur]="seuilInvalide">Entre 0 et 100.</span>
+              </label>
+
+              <label class="block">
+                <span class="libelle">Bonus XP</span>
+                <input type="number" [(ngModel)]="nouveauQuiz.xp_bonus" min="0" class="champ" />
+                <span class="aide">Gagné à la première réussite. Conseil : la moitié de l'XP du chapitre.</span>
+              </label>
+            </div>
+          </div>
+        }
+
+        <!-- ÉTAPE 2 : QUESTIONS -->
+        @if (etapeActuelle === 2) {
+          <div class="space-y-5">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h3 class="titre-section">Questions du quiz</h3>
+                <p class="text-sm text-dara-text-secondary mt-1">
+                  Ajoutez les questions et leurs propositions. L’interrupteur retire une question ou une proposition
+                  sans la supprimer (les réponses déjà données sont conservées).
+                </p>
+              </div>
+
+              @if (!afficherFormulaireQuestion) {
+                <button type="button" class="btn-primaire" (click)="ajouterQuestion.emit()">
+                  <mat-icon>add</mat-icon> Ajouter une question
+                </button>
+              }
+            </div>
+
+            @if (afficherFormulaireQuestion) {
+              <app-question-form
+                [nouvelleQuestion]="nouvelleQuestion"
+                [questionEnModificationId]="questionEnModificationId"
+                [enregistrementQuestion]="enregistrementQuestion"
+                (changerType)="changerTypeQuestion.emit($event)"
+                (ajouterProposition)="ajouterProposition.emit()"
+                (supprimerProposition)="supprimerProposition.emit($event)"
+                (selectionnerBonneReponse)="selectionnerBonneReponse.emit($event)"
+                (annuler)="annulerQuestion.emit()"
+                (enregistrer)="enregistrerQuestion.emit()"
+              />
+            }
+
+            @if (questions.length === 0 && !afficherFormulaireQuestion) {
+              <div class="alerte">
+                <mat-icon>warning</mat-icon>
+                <span>Ce quiz n'a encore aucune question. Un quiz vide empêche la soumission du cours.</span>
+              </div>
+            }
+
+            <app-question-list
+              [questions]="questions"
+              [bascule]="bascule"
+              (modifier)="modifierQuestion.emit($event)"
+              (basculerQuestion)="basculerQuestion.emit($event)"
+              (basculerProposition)="basculerProposition.emit($event)"
+            />
+          </div>
+        }
+      </div>
+
+      <!-- ============== Pied ============== -->
+      <footer class="pied">
+        @if (etapeActuelle === 1) {
+          <button type="button" class="btn-secondaire" (click)="fermer.emit()">Annuler</button>
+
+          <div class="flex gap-3">
+            @if (quizId !== null) {
+              <button type="button" class="btn-secondaire" (click)="changerEtape.emit(2)">
+                Voir les questions
+              </button>
+            }
+            <button
+              type="button"
+              class="btn-primaire"
+              (click)="enregistrerQuiz.emit()"
+              [disabled]="!nouveauQuiz.titre.trim() || seuilInvalide || enregistrementQuiz"
+            >
+              @if (enregistrementQuiz) {
+                <span class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
+                Enregistrement...
+              } @else {
+                {{ quizId !== null ? 'Enregistrer et continuer' : 'Créer le quiz' }}
+                <mat-icon>arrow_forward</mat-icon>
+              }
+            </button>
+          </div>
+        } @else {
+          <button type="button" class="btn-secondaire" (click)="changerEtape.emit(1)">
+            <mat-icon>arrow_back</mat-icon> Paramètres
+          </button>
+
+          <button type="button" class="btn-primaire btn-succes" (click)="fermer.emit()">
+            <mat-icon>check</mat-icon> Terminer
+          </button>
+        }
+      </footer>
+    </div>
+  </div>
+}

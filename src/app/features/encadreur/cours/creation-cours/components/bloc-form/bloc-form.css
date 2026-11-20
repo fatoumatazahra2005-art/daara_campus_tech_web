@@ -1,0 +1,210 @@
+:host {
+  display: block;
+}
+
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: 18px;
+  background: #f7f2fe;
+  border: 1px solid rgb(106 47 192 / 0.25);
+}
+
+.titre {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 800;
+  color: #2b1a5e;
+}
+
+.titre mat-icon {
+  color: #6a2fc0;
+}
+
+.btn-fermer {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #5b4d86;
+}
+
+.btn-fermer:hover {
+  background: #ede4fb;
+}
+
+/* ============== Choix du type ============== */
+.types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .types {
+    grid-template-columns: 1fr;
+  }
+}
+
+.type {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+  border: 2px solid #e6daf8;
+  background: #ffffff;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+}
+
+.type:hover:not(:disabled) {
+  border-color: rgb(106 47 192 / 0.4);
+}
+
+.type mat-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #ede4fb;
+  color: #6a2fc0;
+  flex-shrink: 0;
+}
+
+.type-actif {
+  border-color: #6a2fc0;
+  background: #ffffff;
+  box-shadow: 0 6px 16px rgb(106 47 192 / 0.12);
+}
+
+.type-actif mat-icon {
+  background: #6a2fc0;
+  color: #ffffff;
+}
+
+.type-verrouille {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.type-libelle {
+  display: block;
+  font-weight: 700;
+  color: #2b1a5e;
+}
+
+.type-description {
+  display: block;
+  font-size: 0.78rem;
+  color: #9b8bc4;
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: #5b4d86;
+}
+
+.note mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  color: #6a2fc0;
+}
+
+/* ============== Champs ============== */
+.libelle {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #2b1a5e;
+}
+
+.champ {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 1px solid #e6daf8;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #2b1a5e;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.champ::placeholder {
+  color: #9b8bc4;
+}
+
+.champ:focus {
+  border-color: #6a2fc0;
+  box-shadow: 0 0 0 3px rgb(106 47 192 / 0.15);
+}
+
+.aide {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: #9b8bc4;
+}
+
+.apercu img {
+  display: block;
+  max-height: 240px;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid #e6daf8;
+  background: #ffffff;
+  object-fit: contain;
+}
+
+/* ============== Boutons ============== */
+.btn-primaire,
+.btn-secondaire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 28px;
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn-primaire {
+  background: #6a2fc0;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgb(106 47 192 / 0.2);
+}
+
+.btn-primaire:hover:not(:disabled) {
+  background: #2b1a5e;
+}
+
+.btn-primaire:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-secondaire {
+  background: #ffffff;
+  color: #2b1a5e;
+  border: 1px solid #e6daf8;
+}
+
+.btn-secondaire:hover {
+  border-color: #6a2fc0;
+  color: #6a2fc0;
+}

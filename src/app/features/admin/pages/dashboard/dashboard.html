@@ -1,0 +1,215 @@
+<!-- ============== En-tête ============== -->
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">
+      {{ salutation() }}@if (prenom()) {, {{ prenom() }}} 👋
+    </h2>
+    <p class="text-dara-text-secondary mt-1">
+      @if (stats() && aTraiter() > 0) {
+        Vous avez <strong class="text-dara-accent-text">{{ aTraiter() }} élément(s)</strong> à traiter aujourd'hui.
+      } @else {
+        Vue d'ensemble de la plateforme Dara Campus Tech.
+      }
+    </p>
+  </div>
+
+  <button type="button" class="btn-actualiser" (click)="charger()" [disabled]="chargement()">
+    <mat-icon [class.tourne]="chargement()">refresh</mat-icon>
+    Actualiser
+  </button>
+</div>
+
+@if (erreur()) {
+  <div class="carte vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">Impossible de charger les statistiques.</p>
+    <p class="text-sm text-dara-text-secondary mt-1">{{ erreur() }}</p>
+    <button type="button" class="btn-primaire mt-5" (click)="charger()">Réessayer</button>
+  </div>
+} @else {
+
+  <!-- ============== Chiffres clés ============== -->
+  <section class="tuiles">
+    @if (chargement() && !stats()) {
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="tuile animate-pulse"><div class="h-16"></div></div>
+      }
+    } @else if (stats(); as s) {
+      <div class="tuile">
+        <span class="tuile-icone"><mat-icon>school</mat-icon></span>
+        <span class="tuile-valeur">{{ s.utilisateurs.apprenants | number: '1.0-0' : 'fr' }}</span>
+        <span class="tuile-libelle">Apprenants</span>
+      </div>
+
+      <div class="tuile">
+        <span class="tuile-icone"><mat-icon>co_present</mat-icon></span>
+        <span class="tuile-valeur">{{ s.utilisateurs.encadreurs | number: '1.0-0' : 'fr' }}</span>
+        <span class="tuile-libelle">Encadreurs</span>
+      </div>
+
+      <div class="tuile">
+        <span class="tuile-icone"><mat-icon>auto_stories</mat-icon></span>
+        <span class="tuile-valeur">{{ s.cours.publies | number: '1.0-0' : 'fr' }}</span>
+        <span class="tuile-libelle">Cours publiés</span>
+      </div>
+
+      <a routerLink="/admin/validation-cours" class="tuile tuile-cliquable" [class.tuile-alerte]="s.cours.en_attente > 0">
+        <span class="tuile-icone"><mat-icon>hourglass_top</mat-icon></span>
+        <span class="tuile-valeur">{{ s.cours.en_attente | number: '1.0-0' : 'fr' }}</span>
+        <span class="tuile-libelle">
+          Cours en attente
+          <mat-icon class="fleche">arrow_forward</mat-icon>
+        </span>
+      </a>
+
+      <div class="tuile">
+        <span class="tuile-icone"><mat-icon>card_membership</mat-icon></span>
+        <span class="tuile-valeur">{{ s.abonnements.actifs | number: '1.0-0' : 'fr' }}</span>
+        <span class="tuile-libelle">Abonnements actifs</span>
+      </div>
+
+      <div class="tuile tuile-sombre">
+        <span class="tuile-icone"><mat-icon>account_balance_wallet</mat-icon></span>
+        <span class="tuile-valeur">
+          {{ revenus() | number: '1.0-0' : 'fr' }} <small>FCFA</small>
+        </span>
+        <span class="tuile-libelle">Revenus validés</span>
+      </div>
+    }
+  </section>
+
+  <div class="grille">
+    <!-- ============== À traiter ============== -->
+    <section class="carte">
+      <header class="entete">
+        <h3><mat-icon>pending_actions</mat-icon> À traiter</h3>
+        <a routerLink="/admin/validation-cours" class="lien">Tout voir</a>
+      </header>
+
+      @if (chargementAttente()) {
+        <div class="p-5 space-y-3">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="h-14 rounded-2xl bg-dara-bg animate-pulse"></div>
+          }
+        </div>
+      } @else if (coursEnAttente().length === 0) {
+        <div class="vide vide-compact">
+          <mat-icon class="text-dara-success">task_alt</mat-icon>
+          <p class="font-semibold text-dara-text mt-2">Aucun cours en attente.</p>
+          <p class="text-sm text-dara-text-secondary">Tout est à jour.</p>
+        </div>
+      } @else {
+        <ul class="liste">
+          @for (c of coursEnAttente(); track c.id) {
+            @let jours = joursAttente(c);
+            <li>
+              <span class="liste-icone"><mat-icon>rate_review</mat-icon></span>
+              <span class="flex-1 min-w-0">
+                <span class="liste-titre">{{ c.titre }}</span>
+                <span class="liste-sous-titre">
+                  {{ nomAuteur(c) }}
+                  @if (c.technologie) { · {{ c.technologie.nom }} }
+                </span>
+              </span>
+              <span class="attente" [class.attente-longue]="jours >= 3">
+                {{ jours === 0 ? "Aujourd'hui" : (jours === 1 ? 'Hier' : 'Il y a ' + jours + ' j') }}
+              </span>
+              <a [routerLink]="['/admin/validation-cours', c.id]" class="btn-examiner">Examiner</a>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (stats(); as s) {
+        @if (s.paiements.en_attente > 0 || s.abonnements.en_attente > 0) {
+          <div class="rappels">
+            @if (s.paiements.en_attente > 0) {
+              <p><mat-icon>payments</mat-icon> {{ s.paiements.en_attente }} paiement(s) en attente de confirmation</p>
+            }
+            @if (s.abonnements.en_attente > 0) {
+              <p><mat-icon>card_membership</mat-icon> {{ s.abonnements.en_attente }} abonnement(s) en attente de paiement</p>
+            }
+          </div>
+        }
+      }
+    </section>
+
+    <!-- ============== Communauté ============== -->
+    @if (stats(); as s) {
+      <section class="carte">
+        <header class="entete">
+          <h3><mat-icon>groups</mat-icon> Communauté</h3>
+          <a routerLink="/admin/utilisateurs" class="lien">Gérer</a>
+        </header>
+
+        <div class="p-5">
+          <p class="hero">{{ s.utilisateurs.total | number: '1.0-0' : 'fr' }}</p>
+          <p class="text-sm text-dara-text-secondary">comptes au total</p>
+
+          <dl class="roles">
+            <div><dt><mat-icon>school</mat-icon> Apprenants</dt><dd>{{ s.utilisateurs.apprenants }}</dd></div>
+            <div><dt><mat-icon>co_present</mat-icon> Encadreurs</dt><dd>{{ s.utilisateurs.encadreurs }}</dd></div>
+            <div><dt><mat-icon>admin_panel_settings</mat-icon> Administrateurs</dt><dd>{{ s.utilisateurs.administrateurs }}</dd></div>
+          </dl>
+
+          @if (s.utilisateurs.bloques > 0) {
+            <p class="note-alerte">
+              <mat-icon>block</mat-icon>
+              {{ s.utilisateurs.bloques }} compte(s) bloqué(s)
+            </p>
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <!-- ============== Répartitions ============== -->
+  @if (stats()) {
+    <section class="repartitions">
+      @for (r of repartitions(); track r.titre) {
+        <article class="carte repartition">
+          <header class="entete">
+            <h3><mat-icon>{{ r.icone }}</mat-icon> {{ r.titre }}</h3>
+            <span class="total">{{ r.total }}</span>
+          </header>
+
+          <div class="p-5">
+            @if (r.total === 0) {
+              <p class="text-sm text-dara-text-muted">Aucune donnée pour le moment.</p>
+            } @else {
+              <!-- Barre empilée (100 %) -->
+              <div class="barre" role="img" [attr.aria-label]="r.titre">
+                @for (seg of r.segments; track seg.libelle) {
+                  @if (seg.valeur > 0) {
+                    <span
+                      class="segment"
+                      [style.flex-grow]="seg.valeur"
+                      [style.background]="seg.couleur"
+                      [attr.title]="seg.libelle + ' : ' + seg.valeur + ' (' + seg.pourcentage + ' %)'"
+                    ></span>
+                  }
+                }
+              </div>
+
+              <!-- Légende = tableau de valeurs -->
+              <ul class="legende">
+                @for (seg of r.segments; track seg.libelle) {
+                  <li [class.legende-vide]="seg.valeur === 0">
+                    <span class="pastille" [style.background]="seg.couleur"></span>
+                    <span class="flex-1">{{ seg.libelle }}</span>
+                    <span class="legende-valeur">{{ seg.valeur }}</span>
+                    <span class="legende-pct">{{ seg.pourcentage }} %</span>
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (r.lien) {
+              <a [routerLink]="r.lien" class="lien mt-4 inline-flex">Voir le détail →</a>
+            }
+          </div>
+        </article>
+      }
+    </section>
+  }
+}

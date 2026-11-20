@@ -1,0 +1,66 @@
+:host { display: block; }
+
+.filtres { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.25rem; }
+.onglets { display: flex; gap: 0.4rem; overflow-x: auto; }
+.onglet {
+  display: inline-flex; align-items: center; gap: 0.4rem; height: 2.5rem; padding: 0 1rem;
+  border-radius: 999px; background: #ede4fb; color: #5b4d86; font-weight: 600; font-size: 0.88rem; white-space: nowrap;
+}
+.onglet:hover { background: #e0d2f7; }
+.onglet-actif, .onglet-actif:hover { background: #2b1a5e; color: #fff; }
+.compteur {
+  min-width: 1.4rem; height: 1.4rem; padding: 0 0.35rem; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: rgb(255 255 255 / 0.2); font-size: 0.72rem; font-weight: 800;
+}
+.recherche {
+  display: flex; align-items: center; gap: 0.45rem; height: 2.5rem; padding: 0 1rem;
+  border-radius: 999px; border: 1px solid #e6daf8; background: #fff; color: #9b8bc4;
+}
+.recherche:focus-within { border-color: #6a2fc0; box-shadow: 0 0 0 3px rgb(106 47 192 / 0.15); }
+.recherche input { width: 15rem; border: none; outline: none; background: transparent; color: #2b1a5e; }
+
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1.25rem; }
+
+.carte { display: flex; flex-direction: column; transition: transform 0.15s, box-shadow 0.15s; }
+.carte:hover { transform: translateY(-3px); box-shadow: 0 14px 28px rgb(43 26 94 / 0.1); }
+
+.couverture {
+  position: relative; height: 9rem; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #2b1a5e, #6a2fc0 70%, #f7881f); color: rgb(255 255 255 / 0.8);
+}
+.couverture img { width: 100%; height: 100%; object-fit: cover; }
+.couverture > mat-icon { width: 48px; height: 48px; font-size: 48px; }
+.badge-statut { position: absolute; top: 0.75rem; left: 0.75rem; box-shadow: 0 4px 10px rgb(0 0 0 / 0.12); }
+
+.corps { flex: 1; display: flex; flex-direction: column; padding: 1rem 1.15rem 1.15rem; }
+.titre { font-weight: 800; color: #2b1a5e; font-size: 1.02rem; }
+.description {
+  flex: 1; margin-top: 0.35rem; font-size: 0.86rem; color: #5b4d86; line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.compteurs { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid #f1eafb; }
+.compteurs span { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; font-weight: 700; color: #6a2fc0; }
+.compteurs mat-icon { width: 16px; height: 16px; font-size: 16px; }
+
+.pagination { display: flex; justify-content: center; gap: 0.35rem; margin-top: 1.5rem; }
+.page {
+  min-width: 2.25rem; height: 2.25rem; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px; font-weight: 700; font-size: 0.85rem; color: #5b4d86; background: #fff;
+}
+.page:hover:not(:disabled) { background: #f7f2fe; }
+.page-active, .page-active:hover { background: #6a2fc0 !important; color: #fff; }
+.page:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Rangée de logos sous la description */
+.technologies {
+  margin: 0.25rem 0 0.75rem;
+}
+
+/* Logos en grand quand le parcours n'a pas d'image */
+.logos-couverture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}

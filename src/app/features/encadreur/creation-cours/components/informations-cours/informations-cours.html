@@ -1,0 +1,172 @@
+<div class="mb-6">
+  <h3 class="titre-etape">Informations générales</h3>
+  <p class="sous-titre-etape">Présentez votre cours : c'est ce que les apprenants verront dans le catalogue.</p>
+</div>
+
+<div class="grid lg:grid-cols-[1fr_20rem] gap-8">
+
+  <!-- ============== Colonne principale ============== -->
+  <div class="space-y-6">
+
+    <!-- Titre -->
+    <label class="block">
+      <span class="flex justify-between">
+        <span class="libelle">Titre du cours *</span>
+        <span class="compteur" [class.compteur-max]="cours.titre.length >= titreMax">
+          {{ cours.titre.length }} / {{ titreMax }}
+        </span>
+      </span>
+      <input
+        type="text"
+        name="titre"
+        [(ngModel)]="cours.titre"
+        [maxlength]="titreMax"
+        placeholder="Ex : Développement mobile avec Flutter"
+        class="champ champ-titre"
+      />
+    </label>
+
+    <!-- Description -->
+    <label class="block">
+      <span class="libelle">Description *</span>
+      <textarea
+        name="description"
+        [(ngModel)]="cours.description"
+        rows="5"
+        placeholder="Ce que l'apprenant va apprendre, à qui s'adresse le cours, ce qu'il saura faire à la fin…"
+        class="champ"
+      ></textarea>
+    </label>
+
+    <!-- Technologie -->
+    <label class="block">
+      <span class="libelle">Technologie *</span>
+      <div class="relative">
+        <select name="technologie" [(ngModel)]="cours.technologie_id" [disabled]="chargementTechnologies" class="champ appearance-none pr-10">
+          <option [ngValue]="null">{{ chargementTechnologies ? 'Chargement…' : 'Choisissez une technologie' }}</option>
+          @for (techno of technologies; track techno.id) {
+            <option [ngValue]="techno.id">{{ techno.nom }}</option>
+          }
+        </select>
+        <mat-icon class="fleche-select">expand_more</mat-icon>
+      </div>
+    </label>
+
+    <!-- Niveau -->
+    <div>
+      <span class="libelle">Niveau visé *</span>
+      <div class="niveaux">
+        @for (niveau of niveaux; track niveau.valeur) {
+          <button
+            type="button"
+            class="niveau"
+            [class.niveau-actif]="cours.niveau === niveau.valeur"
+            [attr.aria-pressed]="cours.niveau === niveau.valeur"
+            (click)="cours.niveau = niveau.valeur"
+          >
+            <span class="barres" aria-hidden="true">
+              @for (b of [1, 2, 3]; track b) {
+                <span [class.barre-pleine]="b <= niveau.barres" [style.height.px]="6 + b * 5"></span>
+              }
+            </span>
+            <span>
+              <span class="niveau-libelle">{{ niveau.libelle }}</span>
+              <span class="niveau-description">{{ niveau.description }}</span>
+            </span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Langue + certifiant -->
+    <div class="grid sm:grid-cols-2 gap-6">
+      <div>
+        <span class="libelle">Langue du cours *</span>
+        <div class="segment">
+          @for (langue of langues; track langue.valeur) {
+            <button
+              type="button"
+              class="segment-option"
+              [class.segment-actif]="estLangue(langue.valeur)"
+              (click)="cours.langue = langue.valeur"
+            >
+              {{ langue.libelle }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div>
+        <span class="libelle">Certificat</span>
+        <button
+          type="button"
+          class="interrupteur"
+          role="switch"
+          [attr.aria-checked]="cours.est_certifiant"
+          (click)="cours.est_certifiant = !cours.est_certifiant"
+        >
+          <span class="interrupteur-piste" [class.interrupteur-actif]="cours.est_certifiant">
+            <span class="interrupteur-bouton"></span>
+          </span>
+          <span class="text-left">
+            <span class="block font-semibold text-dara-text">Cours certifiant</span>
+            <span class="block text-xs text-dara-text-hint">Délivre un certificat à la fin du cours</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============== Colonne image + récapitulatif ============== -->
+  <aside class="space-y-5">
+    <div>
+      <span class="libelle">Image de couverture</span>
+      <label class="zone-image" [class.zone-image-remplie]="apercuImage">
+        <input type="file" accept="image/*" class="hidden" (change)="imageSelectionnee.emit($event)" />
+
+        @if (apercuImage) {
+          <img [src]="apercuImage" alt="Aperçu de l'image de couverture" />
+          <span class="zone-image-changer"><mat-icon>photo_camera</mat-icon> Changer l'image</span>
+        } @else {
+          <span class="zone-image-icone"><mat-icon>add_photo_alternate</mat-icon></span>
+          <span class="font-semibold text-dara-text">Ajouter une image</span>
+          <span class="text-xs text-dara-text-hint">JPG ou PNG, format paysage conseillé</span>
+        }
+      </label>
+    </div>
+
+    <div class="recap">
+      <p class="font-bold text-dara-text mb-3">Champs obligatoires</p>
+      <ul class="space-y-2">
+        @for (champ of champsObligatoires; track champ.libelle) {
+          <li class="flex items-center gap-2 text-sm" [class.text-dara-success]="champ.ok" [class.text-dara-text-hint]="!champ.ok">
+            <mat-icon class="recap-icone">{{ champ.ok ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+            {{ champ.libelle }}
+          </li>
+        }
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<!-- ============== Actions ============== -->
+<div class="actions">
+  @if (coursCree) {
+    <button type="button" class="btn-danger" (click)="supprimer.emit()">
+      <mat-icon>delete</mat-icon> Supprimer le cours
+    </button>
+  } @else {
+    <span></span>
+  }
+
+  <button type="button" class="btn-primaire" [disabled]="!formulaireValide || enregistrementEnCours" (click)="valider()">
+    @if (enregistrementEnCours) {
+      <span class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
+      Enregistrement...
+    } @else if (coursCree) {
+      <mat-icon>save</mat-icon> Enregistrer les modifications
+    } @else {
+      <mat-icon>check</mat-icon> Créer le cours
+    }
+  </button>
+</div>

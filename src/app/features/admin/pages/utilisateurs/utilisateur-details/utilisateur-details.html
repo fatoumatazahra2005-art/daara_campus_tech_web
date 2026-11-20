@@ -1,0 +1,207 @@
+<a routerLink="/admin/utilisateurs" class="lien-retour">
+  <mat-icon>arrow_back</mat-icon> Tous les utilisateurs
+</a>
+
+@if (chargement()) {
+  <div class="space-y-4">
+    <div class="h-48 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+    <div class="h-40 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+  </div>
+
+} @else if (erreur()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">person_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+    <a routerLink="/admin/utilisateurs" class="dc-btn dc-btn-primaire mt-5">Retour à la liste</a>
+  </div>
+
+} @else if (utilisateur(); as u) {
+  @let r = role();
+  @let s = statut();
+
+  <!-- ============== Profil ============== -->
+  <section class="dc-carte profil">
+    <div class="bandeau"></div>
+
+    <div class="profil-corps">
+      <span class="dc-avatar avatar">{{ initiales() }}</span>
+
+      <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-2xl font-extrabold text-dara-text">{{ nom() }}</h2>
+          @if (estMoi()) { <span class="moi">C'est vous</span> }
+        </div>
+
+        <div class="flex flex-wrap gap-2 mt-2">
+          @if (r && roles[r]; as a) {
+            <span class="dc-badge" [style.background]="a.fond" [style.color]="a.couleur"><mat-icon>{{ a.icone }}</mat-icon> {{ a.libelle }}</span>
+          }
+          @if (s && statuts[s]; as a) {
+            <span class="dc-badge" [style.background]="a.fond" [style.color]="a.couleur"><mat-icon>{{ a.icone }}</mat-icon> {{ a.libelle }}</span>
+          }
+        </div>
+
+        <dl class="coordonnees">
+          <div><dt><mat-icon>mail</mat-icon></dt><dd>{{ u.email }}</dd></div>
+          <div><dt><mat-icon>call</mat-icon></dt><dd>{{ u.telephone || 'Non renseigné' }}</dd></div>
+          @if (u.created_at) {
+            <div><dt><mat-icon>event</mat-icon></dt><dd>Membre depuis le {{ u.created_at | date: 'd MMMM yyyy' }}</dd></div>
+          }
+        </dl>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+      @if (modifiable()) {
+        <a [routerLink]="['/admin/utilisateurs/modifier', u.id]" class="dc-btn dc-btn-primaire">
+          <mat-icon>edit</mat-icon> Modifier
+        </a>
+      }
+      <button type="button" class="dc-btn dc-btn-fantome" (click)="ouvrirMdp()">
+        <mat-icon>key</mat-icon> Réinitialiser le mot de passe
+      </button>
+      @for (a of actions(); track a.libelle) {
+        <button type="button" class="dc-btn" [class.dc-btn-danger]="a.danger" [class.dc-btn-secondaire]="!a.danger"
+                (click)="demande.set(a)">
+          <mat-icon>{{ a.icone }}</mat-icon> {{ a.libelle }}
+        </button>
+      }
+      @if (supprimable()) {
+        <button type="button" class="dc-btn dc-btn-danger ml-auto" (click)="demande.set('supprimer')">
+          <mat-icon>delete</mat-icon> Supprimer
+        </button>
+      }
+    </div>
+  </section>
+
+  @if (s === 'BLOQUE' || s === 'DESACTIVE') {
+    <div class="dc-alerte mt-4" [class.dc-alerte-erreur]="s === 'BLOQUE'" [class.dc-alerte-info]="s === 'DESACTIVE'">
+      <mat-icon>{{ s === 'BLOQUE' ? 'block' : 'info' }}</mat-icon>
+      <span>
+        @if (s === 'BLOQUE') {
+          Ce compte est bloqué : l'utilisateur ne peut plus se connecter.
+        } @else {
+          Ce compte est désactivé. Son historique est conservé (RG32) et il peut être réactivé.
+        }
+      </span>
+    </div>
+  }
+
+  <!-- ============== Apprenant ============== -->
+  @if (r === 'APPRENANT' && u.apprenant; as a) {
+    <section class="tuiles">
+      <div class="tuile">
+        <mat-icon>bolt</mat-icon>
+        <span class="tuile-valeur">{{ (a.xp_total ?? 0) | number }}</span>
+        <span class="tuile-libelle">XP total</span>
+      </div>
+      <div class="tuile">
+        <mat-icon>military_tech</mat-icon>
+        <span class="tuile-valeur">{{ a.niveau_xp ?? 1 }}</span>
+        <span class="tuile-libelle">Niveau XP</span>
+      </div>
+      <div class="tuile">
+        <mat-icon>local_fire_department</mat-icon>
+        <span class="tuile-valeur">{{ a.serie_jours_consecutifs ?? 0 }}</span>
+        <span class="tuile-libelle">Jours d'affilée</span>
+      </div>
+      <div class="tuile">
+        <mat-icon>schedule</mat-icon>
+        <span class="tuile-valeur tuile-texte">
+          {{ a.date_derniere_activite ? (a.date_derniere_activite | date: 'dd/MM/yyyy') : 'Jamais' }}
+        </span>
+        <span class="tuile-libelle">Dernière activité</span>
+      </div>
+      <div class="tuile">
+        <mat-icon>redeem</mat-icon>
+        <span class="tuile-valeur tuile-texte">{{ a.essai_utilise ? 'Utilisé' : 'Disponible' }}</span>
+        <span class="tuile-libelle">Essai gratuit</span>
+      </div>
+    </section>
+
+    <section class="dc-carte p-6 mt-5">
+      <h3 class="titre-section">Niveau pédagogique</h3>
+      <p class="text-sm text-dara-text-secondary mb-4">Détermine les cours recommandés à l'apprenant.</p>
+      <div class="niveaux">
+        @for (n of niveaux; track n[0]) {
+          <button type="button" class="niveau" [class.niveau-actif]="niveauActuel() === n[0]"
+                  [disabled]="niveauEnCours() !== null" (click)="changerNiveau(n[0])">
+            @if (niveauEnCours() === n[0]) {
+              <mat-icon class="tourne">progress_activity</mat-icon>
+            } @else if (niveauActuel() === n[0]) {
+              <mat-icon>check_circle</mat-icon>
+            }
+            {{ n[1] }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ============== Encadreur ============== -->
+  @if (r === 'ENCADREUR') {
+    <section class="dc-carte p-6 mt-5">
+      <h3 class="titre-section">Profil encadreur</h3>
+      <div class="info-ligne">
+        <mat-icon>workspace_premium</mat-icon>
+        <div>
+          <p class="text-xs font-bold uppercase text-dara-text-muted">Spécialité</p>
+          <p class="font-semibold text-dara-text">{{ u.encadreur?.specialite || 'Non renseignée' }}</p>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- ============== Administrateur ============== -->
+  @if (r === 'ADMIN') {
+    <div class="dc-alerte dc-alerte-info mt-5">
+      <mat-icon>shield</mat-icon>
+      <span>Un compte administrateur ne peut être ni bloqué, ni désactivé, ni supprimé.</span>
+    </div>
+  }
+
+  <!-- ============== Confirmation statut / suppression ============== -->
+  @if (demande(); as d) {
+    <app-confirmation
+      [titre]="titreDemande(d)"
+      [message]="messageDemande(d)"
+      [icone]="d === 'supprimer' ? 'delete' : d.icone"
+      [libelleConfirmer]="d === 'supprimer' ? 'Supprimer' : d.libelle"
+      [danger]="d === 'supprimer' || d.danger"
+      [enCours]="actionEnCours()"
+      (confirmer)="confirmer()"
+      (annuler)="demande.set(null)"
+    />
+  }
+
+  <!-- ============== Réinitialisation du mot de passe ============== -->
+  @if (fenetreMdp()) {
+    <app-confirmation
+      titre="Réinitialiser le mot de passe"
+      [message]="'Choisissez un nouveau mot de passe pour ' + nom() + '. Il sera déconnecté de tous ses appareils.'"
+      icone="key"
+      libelleConfirmer="Réinitialiser"
+      [enCours]="actionEnCours()"
+      [desactive]="!mdp || !mdpConfirmation"
+      (confirmer)="reinitialiserMdp()"
+      (annuler)="fenetreMdp.set(false)"
+    >
+      <div class="champs-mdp">
+        <label class="dc-champ" [class.dc-erreur]="erreurMdp()">
+          <span>Nouveau mot de passe</span>
+          <input [type]="afficherMdp() ? 'text' : 'password'" [(ngModel)]="mdp" (ngModelChange)="erreurMdp.set('')" autocomplete="new-password" />
+        </label>
+        <label class="dc-champ" [class.dc-erreur]="erreurMdp()">
+          <span>Confirmation</span>
+          <input [type]="afficherMdp() ? 'text' : 'password'" [(ngModel)]="mdpConfirmation" (ngModelChange)="erreurMdp.set('')" autocomplete="new-password" />
+          @if (erreurMdp()) { <small>{{ erreurMdp() }}</small> }
+        </label>
+        <div class="flex gap-3">
+          <button type="button" class="lien" (click)="genererMdp()">Générer un mot de passe</button>
+          <button type="button" class="lien" (click)="afficherMdp.set(!afficherMdp())">{{ afficherMdp() ? 'Masquer' : 'Afficher' }}</button>
+        </div>
+      </div>
+    </app-confirmation>
+  }
+}

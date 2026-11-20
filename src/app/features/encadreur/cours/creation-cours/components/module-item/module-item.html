@@ -1,0 +1,83 @@
+@if (!estEnModification) {
+  <!-- ============== Affichage du module ============== -->
+  <div class="entete" [class.entete-ouvert]="estOuvert">
+
+    <!-- Zone cliquable : ouvrir / fermer -->
+    <button
+      type="button"
+      class="flex-1 min-w-0 flex items-center gap-4 text-left"
+      (click)="basculer.emit(module.id)"
+      [attr.aria-expanded]="estOuvert"
+    >
+      <span class="numero">{{ module.ordre ?? '•' }}</span>
+
+      <span class="min-w-0 flex-1">
+        <span class="flex items-center gap-2 flex-wrap">
+          <span class="titre">{{ module.titre }}</span>
+          @if (module.actif === false) {
+            <span class="badge-retire">Retiré du cours</span>
+          }
+        </span>
+        @if (module.description) {
+          <span class="description">{{ module.description }}</span>
+        }
+        <span class="compteur">
+          <mat-icon>menu_book</mat-icon>
+          {{ nombreChapitres }} chapitre{{ nombreChapitres > 1 ? 's' : '' }}
+        </span>
+      </span>
+
+      <mat-icon class="chevron" [class.chevron-ouvert]="estOuvert">expand_more</mat-icon>
+    </button>
+
+    <!-- Actions -->
+    <div class="actions">
+      <button type="button" class="btn-ajout" (click)="ajouterChapitre.emit(module.id)" title="Ajouter un chapitre">
+        <mat-icon>add</mat-icon>
+        <span class="hidden sm:inline">Chapitre</span>
+      </button>
+      <button type="button" class="btn-icone" (click)="modifier.emit(module)" title="Modifier le module">
+        <mat-icon>edit</mat-icon>
+      </button>
+      <button type="button" class="btn-icone btn-icone-danger" (click)="supprimer.emit(module.id)" title="Supprimer le module">
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+  </div>
+
+} @else {
+  <!-- ============== Modification du module ============== -->
+  <div class="edition">
+    <p class="edition-titre">
+      <mat-icon>edit</mat-icon> Modifier le module
+    </p>
+
+    <input
+      type="text"
+      [(ngModel)]="moduleModifie.titre"
+      placeholder="Titre du module"
+      class="champ"
+    />
+
+    <textarea
+      [(ngModel)]="moduleModifie.description"
+      rows="3"
+      placeholder="Description du module"
+      class="champ"
+    ></textarea>
+
+    <div class="flex justify-end gap-3">
+      <button type="button" class="btn-secondaire" (click)="annulerModification.emit()">
+        Annuler
+      </button>
+      <button
+        type="button"
+        class="btn-primaire"
+        [disabled]="enregistrementEnCours || !moduleModifie.titre.trim()"
+        (click)="enregistrerModification.emit(module.id)"
+      >
+        {{ enregistrementEnCours ? 'Enregistrement...' : 'Enregistrer' }}
+      </button>
+    </div>
+  </div>
+}

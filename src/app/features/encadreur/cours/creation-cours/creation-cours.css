@@ -1,0 +1,301 @@
+:host {
+  display: block;
+}
+
+/* ============== Cartes ============== */
+.carte {
+  background: #ffffff;
+  border: 1px solid #e6daf8;
+  border-radius: 24px;
+}
+
+.titre-etape {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #2b1a5e;
+}
+
+.sous-titre-etape {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: #5b4d86;
+}
+
+/* ============== Champs ============== */
+.libelle {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #2b1a5e;
+}
+
+.champ {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid #e6daf8;
+  border-radius: 14px;
+  background: #f7f2fe;
+  color: #2b1a5e;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.champ::placeholder {
+  color: #9b8bc4;
+}
+
+.champ:focus {
+  border-color: #6a2fc0;
+  box-shadow: 0 0 0 3px rgb(106 47 192 / 0.15);
+}
+
+.champ-code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.85rem;
+  background: #1f1938;
+  color: #f1ecff;
+  border-color: #1f1938;
+}
+
+/* ============== Boutons ============== */
+.btn-primaire,
+.btn-secondaire,
+.btn-contour {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 28px;
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  white-space: nowrap;
+}
+
+.btn-primaire {
+  background: #6a2fc0;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgb(106 47 192 / 0.2);
+}
+
+.btn-primaire:hover:not(:disabled) {
+  background: #2b1a5e;
+}
+
+.btn-succes {
+  background: #1fa971;
+  box-shadow: 0 8px 20px rgb(31 169 113 / 0.25);
+}
+
+.btn-succes:hover:not(:disabled) {
+  background: #188a5c;
+}
+
+.btn-secondaire {
+  background: #ffffff;
+  color: #2b1a5e;
+  border: 1px solid #e6daf8;
+}
+
+.btn-secondaire:hover:not(:disabled) {
+  border-color: #6a2fc0;
+  color: #6a2fc0;
+}
+
+.btn-contour {
+  background: transparent;
+  color: #6a2fc0;
+  border: 1.5px dashed rgb(106 47 192 / 0.4);
+  height: 2.5rem;
+  font-size: 0.875rem;
+}
+
+.btn-contour:hover {
+  background: #ede4fb;
+}
+
+.btn-primaire:disabled,
+.btn-secondaire:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-icone {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: #6a2fc0;
+  transition: background 0.15s;
+}
+
+.btn-icone:hover {
+  background: #ede4fb;
+}
+
+.btn-icone-danger {
+  color: #e5484d;
+}
+
+.btn-icone-danger:hover {
+  background: rgb(229 72 77 / 0.1);
+}
+
+/* ============== Messages ============== */
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  border-radius: 16px;
+  font-size: 0.9rem;
+}
+
+.message-succes {
+  background: rgb(31 169 113 / 0.1);
+  border: 1px solid rgb(31 169 113 / 0.3);
+  color: #157a52;
+}
+
+.message-erreur {
+  background: rgb(229 72 77 / 0.08);
+  border: 1px solid rgb(229 72 77 / 0.3);
+  color: #c52d33;
+}
+
+/* ============== État vide ============== */
+.vide {
+  text-align: center;
+  padding: 3rem 1rem;
+  border: 2px dashed #e6daf8;
+  border-radius: 24px;
+}
+
+.vide-icone {
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  background: #ede4fb;
+  color: #6a2fc0;
+}
+
+/* ============== Récapitulatif ============== */
+.recap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.25rem;
+  border-radius: 20px;
+  background: #f7f2fe;
+  border: 1px solid #e6daf8;
+}
+
+.recap-valeur {
+  font-size: 2rem;
+  font-weight: 900;
+  color: #6a2fc0;
+  line-height: 1;
+}
+
+.recap-libelle {
+  font-size: 0.875rem;
+  color: #5b4d86;
+}
+
+.message-info {
+  background: #fff1e3;
+  color: #c2410c;
+  border-color: #fcd3a8;
+}
+
+/* ============== Activation / désactivation du contenu ============== */
+
+.legende-actif {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: #6b7280;
+  background: #f5f7fb;
+  border-radius: 14px;
+  padding: 0.6rem 0.9rem;
+}
+.legende-actif mat-icon {
+  color: #1fa971;
+  flex-shrink: 0;
+}
+
+/* Carte d'un module ou d'un chapitre désactivé : bordure en pointillés */
+.element-inactif {
+  border: 1px dashed #c4c9d4;
+  background: #fafbfc;
+}
+
+/* Titre et compteurs grisés (l'interrupteur reste lisible) */
+.contenu-inactif {
+  opacity: 0.55;
+}
+
+.zone-actif {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  padding: 0 1rem;
+}
+
+.badge-inactif {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b7280;
+  background: #eef0f4;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+}
+
+/* Interrupteur actif / inactif */
+.interrupteur {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  border: 0;
+  background: #d1d5db;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.interrupteur-actif {
+  background: #1fa971;
+}
+.interrupteur:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.interrupteur-bouton {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: left 0.2s;
+}
+.interrupteur-actif .interrupteur-bouton {
+  left: 21px;
+}
+

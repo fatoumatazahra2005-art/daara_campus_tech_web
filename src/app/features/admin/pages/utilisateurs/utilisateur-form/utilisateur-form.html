@@ -1,0 +1,141 @@
+<a [routerLink]="modeEdition() ? ['/admin/utilisateurs/details', id()] : '/admin/utilisateurs'" class="lien-retour">
+  <mat-icon>arrow_back</mat-icon> Retour
+</a>
+
+<h2 class="text-2xl font-extrabold text-dara-text">
+  {{ modeEdition() ? 'Modifier le compte' : 'Ajouter un compte' }}
+</h2>
+<p class="text-dara-text-secondary mt-1 mb-6">
+  @if (modeEdition()) {
+    Mettez à jour les informations de l'utilisateur.
+  } @else {
+    Créez un compte encadreur ou administrateur. Les apprenants s'inscrivent depuis l'application mobile.
+  }
+</p>
+
+@if (chargement()) {
+  <div class="h-96 rounded-3xl bg-white border border-dara-border animate-pulse max-w-3xl"></div>
+
+} @else if (nonModifiable()) {
+  <div class="dc-alerte dc-alerte-info max-w-3xl">
+    <mat-icon>info</mat-icon>
+    <span>{{ nonModifiable() }}</span>
+  </div>
+  <a [routerLink]="['/admin/utilisateurs/details', id()]" class="dc-btn dc-btn-primaire mt-4">Voir le profil</a>
+
+} @else {
+  <form class="max-w-3xl space-y-5" (ngSubmit)="enregistrer()" novalidate>
+
+    @if (erreur()) {
+      <div class="dc-alerte dc-alerte-erreur"><mat-icon>error</mat-icon><span>{{ erreur() }}</span></div>
+    }
+
+    <!-- ============== Rôle ============== -->
+    @if (!modeEdition()) {
+      <section class="dc-carte p-6">
+        <h3 class="titre-section">Type de compte</h3>
+        <div class="roles">
+          @for (r of rolesCreation; track r.valeur) {
+            <button type="button" class="role" [class.role-actif]="f.role === r.valeur"
+                    (click)="f.role = r.valeur; effacer('specialite')">
+              <span class="role-icone"><mat-icon>{{ r.icone }}</mat-icon></span>
+              <span class="flex-1 text-left">
+                <span class="block font-bold text-dara-text">{{ r.titre }}</span>
+                <span class="block text-sm text-dara-text-secondary mt-0.5">{{ r.description }}</span>
+              </span>
+              <mat-icon class="coche">{{ f.role === r.valeur ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- ============== Identité ============== -->
+    <section class="dc-carte p-6">
+      <h3 class="titre-section">Informations personnelles</h3>
+      <div class="grille">
+        <label class="dc-champ" [class.dc-erreur]="erreurChamp('prenom')">
+          <span>Prénom *</span>
+          <input name="prenom" [(ngModel)]="f.prenom" (ngModelChange)="effacer('prenom')" autocomplete="off" />
+          @if (erreurChamp('prenom')) { <small>{{ erreurChamp('prenom') }}</small> }
+        </label>
+
+        <label class="dc-champ" [class.dc-erreur]="erreurChamp('nom')">
+          <span>Nom *</span>
+          <input name="nom" [(ngModel)]="f.nom" (ngModelChange)="effacer('nom')" autocomplete="off" />
+          @if (erreurChamp('nom')) { <small>{{ erreurChamp('nom') }}</small> }
+        </label>
+
+        <label class="dc-champ" [class.dc-erreur]="erreurChamp('email')">
+          <span>Adresse e-mail *</span>
+          <input name="email" type="email" [(ngModel)]="f.email" (ngModelChange)="effacer('email')" autocomplete="off" />
+          @if (erreurChamp('email')) { <small>{{ erreurChamp('email') }}</small> }
+        </label>
+
+        <label class="dc-champ" [class.dc-erreur]="erreurChamp('telephone')">
+          <span>Téléphone</span>
+          <input name="telephone" type="tel" [(ngModel)]="f.telephone" (ngModelChange)="effacer('telephone')" placeholder="77 000 00 00" />
+          @if (erreurChamp('telephone')) { <small>{{ erreurChamp('telephone') }}</small> }
+        </label>
+
+        @if (f.role === 'ENCADREUR') {
+          <label class="dc-champ col-span-full" [class.dc-erreur]="erreurChamp('specialite')">
+            <span>Spécialité *</span>
+            <input name="specialite" [(ngModel)]="f.specialite" (ngModelChange)="effacer('specialite')"
+                   placeholder="Ex. : Flutter, Développement web, Python…" />
+            <small>{{ erreurChamp('specialite') || 'Domaine dans lequel il crée ses cours.' }}</small>
+          </label>
+        }
+      </div>
+    </section>
+
+    <!-- ============== Mot de passe (création) ============== -->
+    @if (!modeEdition()) {
+      <section class="dc-carte p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="titre-section !mb-0">Mot de passe initial</h3>
+          <button type="button" class="dc-btn dc-btn-secondaire !h-9" (click)="genererMdp()">
+            <mat-icon>autorenew</mat-icon> Générer
+          </button>
+        </div>
+
+        <div class="grille">
+          <label class="dc-champ" [class.dc-erreur]="erreurChamp('password')">
+            <span>Mot de passe *</span>
+            <div class="relative">
+              <input name="password" [type]="afficherMdp() ? 'text' : 'password'" [(ngModel)]="f.password"
+                     (ngModelChange)="effacer('password')" autocomplete="new-password" class="!pr-20" />
+              <span class="outils-mdp">
+                <button type="button" (click)="afficherMdp.set(!afficherMdp())" [attr.aria-label]="afficherMdp() ? 'Masquer' : 'Afficher'">
+                  <mat-icon>{{ afficherMdp() ? 'visibility_off' : 'visibility' }}</mat-icon>
+                </button>
+                <button type="button" (click)="copierMdp()" aria-label="Copier">
+                  <mat-icon>{{ mdpCopie() ? 'check' : 'content_copy' }}</mat-icon>
+                </button>
+              </span>
+            </div>
+            <small>{{ erreurChamp('password') || 'Au moins 8 caractères.' }}</small>
+          </label>
+
+          <label class="dc-champ" [class.dc-erreur]="erreurChamp('password_confirmation')">
+            <span>Confirmation *</span>
+            <input name="password_confirmation" [type]="afficherMdp() ? 'text' : 'password'"
+                   [(ngModel)]="f.password_confirmation" (ngModelChange)="effacer('password_confirmation')" autocomplete="new-password" />
+            @if (erreurChamp('password_confirmation')) { <small>{{ erreurChamp('password_confirmation') }}</small> }
+          </label>
+        </div>
+
+        <p class="note"><mat-icon>info</mat-icon> Communiquez ce mot de passe à l'utilisateur. Il pourra le changer depuis son profil.</p>
+      </section>
+    }
+
+    <!-- ============== Boutons ============== -->
+    <div class="flex justify-end gap-3">
+      <a [routerLink]="modeEdition() ? ['/admin/utilisateurs/details', id()] : '/admin/utilisateurs'" class="dc-btn dc-btn-fantome">Annuler</a>
+      <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="enregistrement()">
+        <mat-icon>{{ modeEdition() ? 'save' : 'person_add' }}</mat-icon>
+        {{ enregistrement() ? 'Enregistrement…' : (modeEdition() ? 'Enregistrer' : 'Créer le compte') }}
+      </button>
+    </div>
+  </form>
+}

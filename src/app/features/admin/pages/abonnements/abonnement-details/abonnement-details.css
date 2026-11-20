@@ -1,0 +1,48 @@
+:host { display: block; }
+
+.lien-retour { display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: 1rem; color: #6a2fc0; font-weight: 600; font-size: 0.9rem; }
+.lien-retour mat-icon { width: 18px; height: 18px; font-size: 18px; }
+
+.entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem; }
+.avatar { width: 3.5rem; height: 3.5rem; font-size: 1.1rem; }
+
+.simulation { background: #e8f0fe; color: #2b5fc4; }
+
+.tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+.tuile { display: flex; flex-direction: column; gap: 0.2rem; padding: 1rem 1.15rem; border-radius: 20px; background: #fff; border: 1px solid #e6daf8; }
+.tuile > mat-icon { color: #f7881f; margin-bottom: 0.3rem; }
+.tuile-valeur { font-size: 1.1rem; font-weight: 800; color: #2b1a5e; font-variant-numeric: tabular-nums; }
+.tuile-libelle { font-size: 0.8rem; font-weight: 600; color: #9b8bc4; }
+
+.section-entete { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid #f1eafb; }
+.section-entete h3 { font-weight: 800; color: #2b1a5e; }
+
+.periode { padding: 1rem 1.25rem; border-bottom: 1px solid #f1eafb; }
+.periode:last-child { border-bottom: none; }
+.periode-courante { background: #fbf8ff; }
+.periode-entete { display: flex; align-items: center; gap: 0.85rem; }
+.periode-numero {
+  width: 2rem; height: 2rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; background: #ede4fb; color: #6a2fc0; font-weight: 800;
+}
+.periode-courante .periode-numero { background: #6a2fc0; color: #fff; }
+
+.puce { display: inline-flex; margin-left: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.68rem; font-weight: 800; vertical-align: middle; }
+.puce-essai { background: #e8f0fe; color: #2b5fc4; }
+.puce-courante { background: #fff1e3; color: #c2410c; }
+.puce-simule { background: #e8f0fe; color: #2b5fc4; }
+
+.paiements { width: 100%; margin-top: 0.85rem; border-collapse: collapse; font-size: 0.84rem; }
+.paiements th {
+  padding: 0.5rem 0.7rem; text-align: left; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em;
+  text-transform: uppercase; color: #9b8bc4; border-bottom: 1px solid #e6daf8;
+}
+.paiements td { padding: 0.6rem 0.7rem; border-bottom: 1px solid #f6f1fd; color: #2b1a5e; }
+.paiements tr:last-child td { border-bottom: none; }
+.reference { font-family: ui-monospace, monospace; font-size: 0.78rem; }
+
+.aucun-paiement { margin-top: 0.6rem; margin-left: 2.85rem; font-size: 0.82rem; color: #9b8bc4; }
+
+@media (max-width: 760px) {
+  .paiements { display: block; overflow-x: auto; white-space: nowrap; }
+}

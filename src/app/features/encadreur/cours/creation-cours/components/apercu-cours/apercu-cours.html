@@ -1,0 +1,221 @@
+@if (chargement()) {
+  <div class="space-y-5">
+    <div class="h-64 rounded-dara-card bg-dara-surface border border-dara-border animate-pulse"></div>
+    <div class="grid lg:grid-cols-[18rem_1fr] gap-6">
+      <div class="h-96 rounded-dara-card bg-dara-surface border border-dara-border animate-pulse"></div>
+      <div class="h-96 rounded-dara-card bg-dara-surface border border-dara-border animate-pulse"></div>
+    </div>
+  </div>
+
+} @else if (messageErreur() || !cours()) {
+  <div class="carte p-10 text-center">
+    <mat-icon class="!w-12 !h-12 !text-5xl text-dara-error">cloud_off</mat-icon>
+    <p class="mt-3 font-semibold text-dara-text">Impossible d'afficher l'aperçu.</p>
+    <p class="text-sm text-dara-text-secondary mt-1">{{ messageErreur() }}</p>
+    <button type="button" class="btn-secondaire mt-5" (click)="retour()">
+      <mat-icon>arrow_back</mat-icon> Retour
+    </button>
+  </div>
+
+} @else {
+  @let c = cours()!;
+
+  <!-- Bandeau « mode aperçu » -->
+    <!-- Barre du haut : retour + mode aperçu -->
+  <div class="barre-haut">
+    <button type="button" class="btn-retour" (click)="retour()">
+      <mat-icon>arrow_back</mat-icon> Retour
+    </button>
+
+    <div class="bandeau">
+      <mat-icon>visibility</mat-icon>
+      <span>Aperçu : voici le cours tel que les apprenants le verront.</span>
+    </div>
+  </div>
+
+  <!-- ============== En-tête du cours ============== -->
+  <header class="hero">
+    <div class="hero-image">
+      @if (imageCouverture(); as src) {
+        <img [src]="src" [alt]="'Couverture du cours ' + c.titre" />
+      } @else {
+        <mat-icon>menu_book</mat-icon>
+      }
+    </div>
+
+    <div class="hero-texte">
+      <div class="flex flex-wrap gap-2">
+        @if (statut(); as s) {
+          <span class="pastille" [class]="'pastille ' + s.classes">{{ s.libelle }}</span>
+        }
+        @if (c.est_certifiant) {
+          <span class="pastille pastille-certifiant"><mat-icon>workspace_premium</mat-icon> Certifiant</span>
+        }
+      </div>
+
+      <h1 class="hero-titre">{{ c.titre }}</h1>
+      <p class="hero-description">{{ c.description }}</p>
+
+      <div class="hero-infos">
+        <span><mat-icon>signal_cellular_alt</mat-icon> {{ libelleNiveau(c.niveau) }}</span>
+        <span><mat-icon>translate</mat-icon> {{ libelleLangue(c.langue) }}</span>
+        @if (c.technologie) {
+          <span><mat-icon>code</mat-icon> {{ c.technologie.nom }}</span>
+        }
+        @if (c.auteur) {
+          <span><mat-icon>person</mat-icon> {{ c.auteur.nom }}</span>
+        }
+      </div>
+    </div>
+  </header>
+
+  @if (c.statut?.value === 'REFUSE' && c.motif_refus) {
+    <div class="alerte alerte-erreur">
+      <mat-icon>report</mat-icon>
+      <span><strong>Cours refusé.</strong> Motif : {{ c.motif_refus }}</span>
+    </div>
+  }
+
+  <!-- Chiffres clés -->
+  <section class="chiffres">
+    <div class="chiffre"><span class="chiffre-valeur">{{ chiffres().modules }}</span><span>Modules</span></div>
+    <div class="chiffre"><span class="chiffre-valeur">{{ chiffres().chapitres }}</span><span>Chapitres</span></div>
+    <div class="chiffre"><span class="chiffre-valeur">{{ dureeLisible(chiffres().duree) }}</span><span>Durée estimée</span></div>
+    <div class="chiffre"><span class="chiffre-valeur text-dara-accent-text">{{ chiffres().xp }}</span><span>XP à gagner</span></div>
+    <div class="chiffre"><span class="chiffre-valeur">{{ chiffres().quiz }}</span><span>Quiz</span></div>
+  </section>
+
+  <!-- ============== Plan + chapitre ============== -->
+  <div class="grid lg:grid-cols-[19rem_1fr] gap-6 items-start">
+
+    <!-- Plan du cours -->
+    <aside class="carte plan">
+      <h2 class="plan-titre">Programme du cours</h2>
+
+      @for (module of modules(); track module.id; let im = $index) {
+        <div class="plan-module">
+          <p class="plan-module-titre">
+            <span class="plan-numero">{{ im + 1 }}</span> {{ module.titre }}
+          </p>
+
+          @for (chapitre of module.chapitres; track chapitre.id) {
+            <button
+              type="button"
+              class="plan-chapitre"
+              [class.plan-chapitre-actif]="chapitre.id === chapitreSelectionneId()"
+              (click)="selectionnerChapitre(chapitre.id)"
+            >
+              <mat-icon [class.text-dara-accent-text]="!chapitre.blocs?.length">
+                {{ !chapitre.blocs?.length ? 'priority_high' : 'article' }}
+              </mat-icon>
+              <span class="flex-1 text-left">{{ chapitre.titre }}</span>
+              @if (chapitre.quiz && chapitre.quiz.actif !== false) {
+                <mat-icon class="plan-quiz" title="Ce chapitre a un quiz">quiz</mat-icon>
+              }
+            </button>
+          } @empty {
+            <p class="plan-vide">Aucun chapitre.</p>
+          }
+        </div>
+      } @empty {
+        <p class="plan-vide">Ce cours n'a encore aucun module.</p>
+      }
+    </aside>
+
+    <!-- Chapitre sélectionné -->
+    <article class="carte chapitre">
+      @if (chapitreSelectionne(); as ch) {
+        <p class="chapitre-position">Chapitre {{ indexChapitre() + 1 }} sur {{ chapitres().length }}</p>
+        <h2 class="chapitre-titre">{{ ch.titre }}</h2>
+
+        <div class="chapitre-infos">
+          @if (ch.duree_estimee) {
+            <span><mat-icon>schedule</mat-icon> {{ ch.duree_estimee }} min</span>
+          }
+          <span class="text-dara-accent-text"><mat-icon>bolt</mat-icon> {{ ch.xp_recompense }} XP</span>
+        </div>
+
+        @if (ch.objectif || ch.prerequis) {
+          <div class="encadres">
+            @if (ch.objectif) {
+              <div class="encadre"><span class="encadre-titre"><mat-icon>flag</mat-icon> Objectif</span>{{ ch.objectif }}</div>
+            }
+            @if (ch.prerequis) {
+              <div class="encadre"><span class="encadre-titre"><mat-icon>checklist</mat-icon> Prérequis</span>{{ ch.prerequis }}</div>
+            }
+          </div>
+        }
+
+        <!-- Blocs de contenu -->
+        <div class="blocs">
+          @for (bloc of ch.blocs ?? []; track bloc.id) {
+            @switch (bloc.type_bloc) {
+              @case ('TEXTE') {
+                <div class="bloc-texte" [innerHTML]="bloc.contenu"></div>
+              }
+              @case ('IMAGE') {
+                <figure class="bloc-image">
+                  <img [src]="bloc.url_image" [alt]="bloc.alt || ''" loading="lazy" />
+                  @if (bloc.alt) { <figcaption>{{ bloc.alt }}</figcaption> }
+                </figure>
+              }
+              @case ('CODE') {
+                <app-editeur-code [code]="bloc.code ?? ''" [langage]="bloc.langage ?? 'javascript'" [lectureSeule]="true" />
+              }
+            }
+          } @empty {
+            <div class="alerte alerte-avertissement">
+              <mat-icon>warning</mat-icon>
+              <span>Ce chapitre n'a aucun contenu : ajoutez au moins un bloc avant de soumettre le cours.</span>
+            </div>
+          }
+        </div>
+
+        <!-- Quiz du chapitre -->
+        @if (ch.quiz && ch.quiz.actif !== false) {
+          <div class="quiz">
+            <span class="quiz-icone"><mat-icon>quiz</mat-icon></span>
+            <div class="flex-1">
+              <p class="font-bold text-dara-text">{{ ch.quiz.titre }}</p>
+              <p class="text-sm text-dara-text-secondary">
+                {{ ch.quiz.mode?.value === 'EVALUATION' ? 'Évaluation (à réussir pour terminer le cours)' : 'Entraînement' }}
+                · {{ ch.quiz.questions?.length ?? 0 }} question(s)
+                · réussite à {{ ch.quiz.seuil_reussite }} %
+                @if (ch.quiz.duree_limite) { · {{ ch.quiz.duree_limite }} min }
+              </p>
+            </div>
+          </div>
+        }
+
+        <!-- Navigation entre chapitres -->
+        <div class="flex justify-between mt-8">
+          <button type="button" class="btn-secondaire" [disabled]="indexChapitre() <= 0" (click)="chapitreVoisin(-1)">
+            <mat-icon>arrow_back</mat-icon> Précédent
+          </button>
+          <button type="button" class="btn-secondaire" [disabled]="indexChapitre() >= chapitres().length - 1" (click)="chapitreVoisin(1)">
+            Suivant <mat-icon>arrow_forward</mat-icon>
+          </button>
+        </div>
+
+      } @else {
+        <div class="text-center py-16">
+          <mat-icon class="!w-12 !h-12 !text-5xl text-dara-text-hint">menu_book</mat-icon>
+          <p class="mt-3 text-dara-text-secondary">Sélectionnez un chapitre dans le programme.</p>
+        </div>
+      }
+    </article>
+  </div>
+
+  <!-- ============== Actions ============== -->
+  <footer class="actions">
+    <button type="button" class="btn-secondaire" (click)="retournerCreation()">
+      <mat-icon>edit</mat-icon> Modifier le cours
+    </button>
+
+    @if (modifiable()) {
+      <button type="button" class="btn-primaire" (click)="continuerVersPublication()">
+        Continuer vers la soumission <mat-icon>arrow_forward</mat-icon>
+      </button>
+    }
+  </footer>
+}

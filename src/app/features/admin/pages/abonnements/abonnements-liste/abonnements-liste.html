@@ -1,0 +1,103 @@
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Abonnements</h2>
+    <p class="text-dara-text-secondary mt-1">Les abonnements souscrits par les apprenants depuis l'application mobile.</p>
+  </div>
+  <label class="recherche">
+    <mat-icon>search</mat-icon>
+    <input type="search" placeholder="Nom, prénom ou e-mail…" [ngModel]="recherche()" (ngModelChange)="surRecherche($event)" />
+  </label>
+</div>
+
+<nav class="onglets">
+  @for (o of onglets; track o.libelle) {
+    <button type="button" class="onglet" [class.onglet-actif]="filtre() === o.valeur" (click)="choisirFiltre(o.valeur)">
+      {{ o.libelle }}
+      @if (filtre() === o.valeur && !chargement()) { <span class="compteur">{{ total() }}</span> }
+    </button>
+  }
+</nav>
+
+<section class="dc-carte">
+  @if (chargement() && abonnements().length === 0) {
+    <div class="p-6 space-y-3">
+      @for (i of [1, 2, 3, 4, 5]; track i) { <div class="h-14 rounded-2xl bg-dara-bg animate-pulse"></div> }
+    </div>
+
+  } @else if (erreur()) {
+    <div class="dc-vide">
+      <mat-icon class="text-dara-error">cloud_off</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">Impossible de charger les abonnements.</p>
+      <p class="text-sm text-dara-text-secondary mt-1">{{ erreur() }}</p>
+      <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger(page())">Réessayer</button>
+    </div>
+
+  } @else if (abonnements().length === 0) {
+    <div class="dc-vide">
+      <mat-icon class="text-dara-primary">card_membership</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">Aucun abonnement.</p>
+    </div>
+
+  } @else {
+    <div class="overflow-x-auto" [class.opacity-60]="chargement()">
+      <table class="tableau">
+        <thead>
+        <tr>
+          <th>Apprenant</th>
+          <th>Formule</th>
+          <th>Statut</th>
+          <th class="hidden md:table-cell">Souscrit le</th>
+          <th class="text-right"></th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (a of abonnements(); track a.id) {
+            @let s = statutDe(a);
+            <tr>
+              <td>
+                <div class="flex items-center gap-3 min-w-[14rem]">
+                  <span class="dc-avatar avatar">{{ initiales(a) }}</span>
+                  <span class="min-w-0">
+                    <span class="nom">{{ nomApprenant(a) }}</span>
+                    <span class="email">{{ a.apprenant?.utilisateur?.email }}</span>
+                  </span>
+                </div>
+              </td>
+              <td>
+                <span class="block font-semibold text-dara-text">{{ a.formule?.libelle ?? '—' }}</span>
+                @if (a.formule) {
+                  <span class="block text-xs text-dara-text-muted">
+                    {{ a.formule.prix | number: '1.0-0' }} FCFA
+                    @if (a.formule.periodicite?.value; as p) { · {{ periodicites[p] ?? p }} }
+                  </span>
+                }
+              </td>
+              <td>
+                @if (s && statuts[s]; as st) {
+                  <span class="dc-badge" [style.background]="st.fond" [style.color]="st.couleur"><mat-icon>{{ st.icone }}</mat-icon> {{ st.libelle }}</span>
+                }
+              </td>
+              <td class="hidden md:table-cell text-dara-text-secondary">{{ a.created_at | date: 'dd/MM/yyyy' }}</td>
+              <td class="text-right">
+                <a [routerLink]="['/admin/abonnements', a.id]" class="btn-voir">Voir <mat-icon>chevron_right</mat-icon></a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pied">
+      <span class="text-sm text-dara-text-secondary">{{ total() }} abonnement(s)</span>
+      @if (dernierePage() > 1) {
+        <div class="flex gap-1">
+          <button type="button" class="page" [disabled]="page() === 1" (click)="allerPage(page() - 1)"><mat-icon>chevron_left</mat-icon></button>
+          @for (n of pages(); track n) {
+            <button type="button" class="page" [class.page-active]="n === page()" (click)="allerPage(n)">{{ n }}</button>
+          }
+          <button type="button" class="page" [disabled]="page() === dernierePage()" (click)="allerPage(page() + 1)"><mat-icon>chevron_right</mat-icon></button>
+        </div>
+      }
+    </footer>
+  }
+</section>

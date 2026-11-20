@@ -1,0 +1,140 @@
+<div class="formulaire">
+
+  <!-- ============== En-tête ============== -->
+  <p class="titre">
+    <mat-icon>{{ estModification ? 'edit' : 'add_circle' }}</mat-icon>
+    {{ estModification ? 'Modifier la question' : 'Nouvelle question' }}
+  </p>
+
+  <!-- ============== Type de question ============== -->
+  <div>
+    <span class="libelle">Type de question</span>
+    <div class="types">
+      @for (type of types; track type.valeur) {
+        <button
+          type="button"
+          class="type"
+          [class.type-actif]="nouvelleQuestion.type === type.valeur"
+          [attr.aria-pressed]="nouvelleQuestion.type === type.valeur"
+          (click)="choisirType(type.valeur)"
+        >
+          <mat-icon>{{ type.icone }}</mat-icon>
+          <span>
+            <span class="type-libelle">{{ type.libelle }}</span>
+            <span class="type-aide">{{ type.aide }}</span>
+          </span>
+        </button>
+      }
+    </div>
+    @if (estModification) {
+      <p class="aide">Changer de type réinitialise les propositions.</p>
+    }
+  </div>
+
+  <!-- ============== Énoncé et points ============== -->
+  <div class="grid grid-cols-1 md:grid-cols-[1fr_8rem] gap-4">
+    <label class="block">
+      <span class="libelle">Énoncé *</span>
+      <textarea [(ngModel)]="nouvelleQuestion.enonce" rows="2" placeholder="Ex : Quel mot-clé déclare une constante en JavaScript ?" class="champ"></textarea>
+    </label>
+
+    <label class="block">
+      <span class="libelle">Points *</span>
+      <input type="number" min="1" [(ngModel)]="nouvelleQuestion.points" class="champ" />
+    </label>
+  </div>
+
+  <!-- ============== Propositions ============== -->
+  <div>
+    <div class="flex items-center justify-between mb-2">
+      <span class="libelle !mb-0">Propositions *</span>
+      <span class="aide !mt-0">
+        {{ estMultiple ? 'Cochez toutes les bonnes réponses.' : 'Sélectionnez la bonne réponse.' }}
+      </span>
+    </div>
+
+    <div class="propositions">
+      @for (proposition of nouvelleQuestion.propositions; track $index; let i = $index) {
+        <div class="proposition" [class.proposition-correcte]="proposition.est_correcte">
+
+          <!-- Bonne réponse : radio (unique) ou case (multiple) -->
+          <button
+            type="button"
+            class="coche"
+            [class.coche-radio]="!estMultiple"
+            [class.coche-active]="proposition.est_correcte"
+            [attr.aria-label]="'Marquer la proposition ' + lettres[i] + ' comme bonne réponse'"
+            [attr.aria-pressed]="proposition.est_correcte"
+            (click)="basculerCorrecte(i)"
+          >
+            @if (proposition.est_correcte) {
+              <mat-icon>check</mat-icon>
+            }
+          </button>
+
+          <span class="lettre">{{ lettres[i] }}</span>
+
+          <input
+            type="text"
+            [(ngModel)]="proposition.texte"
+            [readonly]="estVraiFaux"
+            [placeholder]="'Proposition ' + lettres[i]"
+            class="champ-proposition"
+          />
+
+          @if (proposition.est_correcte) {
+            <span class="badge-correcte">Bonne réponse</span>
+          }
+
+          @if (!estVraiFaux) {
+            <button
+              type="button"
+              class="btn-supprimer"
+              title="Supprimer cette proposition"
+              [disabled]="nouvelleQuestion.propositions.length <= 2"
+              (click)="supprimerProposition.emit(i)"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    @if (!estVraiFaux) {
+      <button type="button" class="btn-ajout" (click)="ajouterProposition.emit()" [disabled]="nouvelleQuestion.propositions.length >= 10">
+        <mat-icon>add</mat-icon> Ajouter une proposition
+      </button>
+    }
+  </div>
+
+  <!-- ============== Explication ============== -->
+  <label class="block">
+    <span class="libelle">Explication (facultative)</span>
+    <textarea [(ngModel)]="nouvelleQuestion.explication" rows="2"
+              placeholder="Correction commentée affichée à l'apprenant après sa réponse" class="champ"></textarea>
+  </label>
+
+  <!-- ============== Points à corriger ============== -->
+  @if (problemes.length) {
+    <ul class="problemes">
+      @for (p of problemes; track p) {
+        <li><mat-icon>error_outline</mat-icon> {{ p }}</li>
+      }
+    </ul>
+  }
+
+  <!-- ============== Boutons ============== -->
+  <div class="flex justify-end gap-3">
+    <button type="button" class="btn-secondaire" (click)="annuler.emit()">Annuler</button>
+    <button type="button" class="btn-primaire" [disabled]="problemes.length > 0 || enregistrementQuestion" (click)="valider()">
+      @if (enregistrementQuestion) {
+        <span class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
+        Enregistrement...
+      } @else {
+        <mat-icon>check</mat-icon>
+        {{ estModification ? 'Enregistrer les modifications' : 'Ajouter la question' }}
+      }
+    </button>
+  </div>
+</div>

@@ -1,0 +1,179 @@
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Rendus de projet</h2>
+    <p class="text-dara-text-secondary mt-1">Suivez les projets finaux des apprenants et affectez un correcteur à chaque rendu.</p>
+  </div>
+  <label class="recherche">
+    <mat-icon>search</mat-icon>
+    <input type="search" placeholder="Apprenant ou projet…" [ngModel]="recherche()" (ngModelChange)="surRecherche($event)" />
+  </label>
+</div>
+
+<nav class="onglets">
+  @for (o of onglets; track o.valeur) {
+    <button type="button" class="onglet" [class.onglet-actif]="vue() === o.valeur"
+            [class.onglet-alerte]="o.valeur === 'a_affecter' || o.valeur === 'en_retard'" (click)="choisirVue(o.valeur)">
+      <mat-icon>{{ o.icone }}</mat-icon> {{ o.libelle }}
+      @if (compteurs()[o.valeur]; as n) { <span class="compteur">{{ n }}</span> }
+    </button>
+  }
+</nav>
+
+<section class="dc-carte">
+  @if (chargement() && rendus().length === 0) {
+    <div class="p-6 space-y-3">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="h-14 rounded-2xl bg-dara-bg animate-pulse"></div> }
+    </div>
+  } @else if (erreur()) {
+    <div class="dc-vide">
+      <mat-icon class="text-dara-error">cloud_off</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+      <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger(page())">Réessayer</button>
+    </div>
+  } @else if (rendus().length === 0) {
+    <div class="dc-vide">
+      <mat-icon class="text-dara-success">task_alt</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">
+        {{ vue() === 'a_affecter' ? 'Aucun rendu en attente d’affectation.' : 'Aucun rendu dans cette catégorie.' }}
+      </p>
+    </div>
+  } @else {
+    <div class="overflow-x-auto" [class.opacity-60]="chargement()">
+      <table class="tableau">
+        <thead>
+        <tr>
+          <th>Apprenant</th>
+          <th>Projet</th>
+          <th>Rendu le</th>
+          <th>Date limite</th>
+          <th>Statut</th>
+          <th>Correcteur</th>
+          <th class="text-right"></th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (r of rendus(); track r.id) {
+            <tr>
+              <td>
+                <span class="block font-bold text-dara-text">{{ nomApprenant(r) }}</span>
+                <span class="block text-xs text-dara-text-muted">{{ r.apprenant?.email }}</span>
+              </td>
+              <td>
+                <span class="block font-semibold text-dara-text">{{ r.projet?.titre ?? '—' }}</span>
+                @if (r.projet?.parcours; as pa) {
+                  <a [routerLink]="['/admin/parcours', pa.id]" class="lien-parcours">{{ pa.titre }}</a>
+                }
+              </td>
+              <td class="text-dara-text-secondary">
+                @if (r.date_rendu) {
+                  {{ r.date_rendu | date: 'dd/MM/yyyy' }}
+                  @if (r.lien_github) {
+                    <a [href]="r.lien_github" target="_blank" rel="noopener" class="lien-github" title="Ouvrir le dépôt">
+                      <mat-icon>open_in_new</mat-icon>
+                    </a>
+                  }
+                } @else { — }
+              </td>
+              <td [class.retard]="r.en_retard">{{ r.date_limite ? (r.date_limite | date: 'dd/MM/yyyy') : '—' }}</td>
+              <td>
+                @if (r.statut && statuts[r.statut]; as s) {
+                  <span class="dc-badge" [style.background]="s.fond" [style.color]="s.couleur">{{ s.libelle }}</span>
+                }
+                @if (r.en_retard && r.statut !== 'EN_RETARD') {
+                  <span class="dc-badge ml-1" style="background:#FDECEC;color:#B42328">En retard</span>
+                }
+                @if (r.note !== null) {
+                  <span class="note">{{ r.note }}/20</span>
+                }
+              </td>
+              <td>
+                @if (r.correcteur) {
+                  <span class="block font-semibold text-dara-text">{{ r.correcteur.nom }}</span>
+                  @if (r.correcteur.specialite) { <span class="block text-xs text-dara-text-muted">{{ r.correcteur.specialite }}</span> }
+                } @else {
+                  <span class="text-dara-text-muted">Non affecté</span>
+                }
+              </td>
+              <td class="text-right">
+                @if (peutAffecter(r)) {
+                  <button type="button" class="dc-btn !h-9" [class.dc-btn-primaire]="!r.correcteur" [class.dc-btn-fantome]="!!r.correcteur"
+                          (click)="ouvrirAffectation(r)">
+                    <mat-icon>{{ r.correcteur ? 'swap_horiz' : 'person_add' }}</mat-icon>
+                    {{ r.correcteur ? 'Réaffecter' : 'Affecter' }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (dernierePage() > 1) {
+      <footer class="pied">
+        <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === 1" (click)="charger(page() - 1)">Précédent</button>
+        <span class="text-sm text-dara-text-secondary">Page {{ page() }} / {{ dernierePage() }} · {{ total() }} rendu(s)</span>
+        <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === dernierePage()" (click)="charger(page() + 1)">Suivant</button>
+      </footer>
+    }
+  }
+</section>
+
+<!-- ============== Affectation (RG35) ============== -->
+@if (renduAffecte(); as r) {
+  <div class="fond" (click)="fermerAffectation()">
+    <div class="fenetre" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <header class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 class="text-lg font-extrabold text-dara-text">{{ r.correcteur ? 'Réaffecter le rendu' : 'Affecter un correcteur' }}</h3>
+          <p class="text-sm text-dara-text-secondary">
+            {{ r.projet?.titre }} · {{ nomApprenant(r) }}
+          </p>
+        </div>
+        <button type="button" class="btn-icone" (click)="fermerAffectation()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
+
+      <p class="aide">
+        <mat-icon>lightbulb</mat-icon>
+        Suggestions : auteurs des cours du parcours d'abord, puis spécialité correspondante, du moins chargé au plus chargé.
+      </p>
+
+      <div class="liste-correcteurs">
+        @if (chargementSuggestions()) {
+          @for (i of [1, 2, 3]; track i) { <div class="h-16 rounded-2xl bg-dara-bg animate-pulse mb-2"></div> }
+        } @else {
+          @for (e of suggestions(); track e.id; let premier = $first) {
+            <button type="button" class="correcteur" [class.correcteur-actif]="choix() === e.id" (click)="choix.set(e.id)">
+              <mat-icon class="radio">{{ choix() === e.id ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+              <span class="flex-1 min-w-0 text-left">
+                <span class="block font-bold text-dara-text">
+                  {{ e.nom }}
+                  @if (premier) { <span class="etiquette etiquette-reco">Recommandé</span> }
+                  @if (e.est_correcteur_actuel) { <span class="etiquette">Actuel</span> }
+                </span>
+                <span class="block text-xs text-dara-text-muted">{{ e.specialite || 'Spécialité non renseignée' }}</span>
+                <span class="flex flex-wrap gap-1 mt-1">
+                  @if (e.est_auteur) { <span class="etiquette etiquette-auteur">Auteur d'un cours du parcours</span> }
+                  @if (e.specialite_correspond) { <span class="etiquette etiquette-specialite">Spécialité</span> }
+                </span>
+              </span>
+              <span class="charge" [class.charge-elevee]="e.charge >= 5">
+                <strong>{{ e.charge }}</strong>
+                <span>en attente</span>
+              </span>
+            </button>
+          } @empty {
+            <p class="text-sm text-dara-text-secondary text-center py-6">Aucun encadreur actif disponible.</p>
+          }
+        }
+      </div>
+
+      <footer class="flex justify-end gap-3 mt-5">
+        <button type="button" class="dc-btn dc-btn-fantome" (click)="fermerAffectation()">Annuler</button>
+        <button type="button" class="dc-btn dc-btn-primaire" [disabled]="choix() === null || affectationEnCours()" (click)="confirmerAffectation()">
+          <mat-icon>check</mat-icon> {{ affectationEnCours() ? 'Affectation…' : 'Affecter' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

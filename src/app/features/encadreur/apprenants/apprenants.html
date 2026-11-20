@@ -1,0 +1,170 @@
+<div class="mb-6">
+  <h2 class="text-2xl font-extrabold text-dara-text">Mes apprenants</h2>
+  <p class="text-dara-text-secondary mt-1">
+    Les apprenants inscrits à vos cours, leur progression et leurs résultats.
+  </p>
+</div>
+
+<!-- Résumé par cours -->
+@if (resume().length) {
+  <div class="resume">
+    <button type="button" class="carte-cours" [class.carte-active]="coursId === null" (click)="choisirCours(null)">
+      <span class="cc-titre">Tous mes cours</span>
+      <span class="cc-chiffre">{{ totalInscrits() }}</span>
+      <span class="cc-legende">inscrit(s)</span>
+    </button>
+    @for (c of resume(); track c.id) {
+      <button type="button" class="carte-cours" [class.carte-active]="coursId === c.id" (click)="choisirCours(c.id)">
+        <span class="cc-titre">{{ c.titre }}</span>
+        <span class="cc-chiffre">{{ c.inscrits }}</span>
+        <span class="cc-legende">
+          {{ c.en_cours }} en cours · {{ c.termines }} terminé(s) · {{ c.abandons }} abandon(s)
+        </span>
+        <span class="cc-barre"><span [style.width.%]="c.progression_moyenne"></span></span>
+        <span class="cc-legende">Progression moyenne : {{ c.progression_moyenne | number: '1.0-0' }} %</span>
+      </button>
+    }
+  </div>
+}
+
+<!-- Filtres -->
+<div class="barre">
+  <label class="dc-champ recherche">
+    <input type="search" [(ngModel)]="recherche" (ngModelChange)="surRecherche()" placeholder="Nom ou e-mail de l'apprenant…" />
+  </label>
+  <label class="dc-champ statut">
+    <select [(ngModel)]="statut" (ngModelChange)="charger(1)">
+      <option [ngValue]="null">Tous les statuts</option>
+      <option [ngValue]="'EN_COURS'">En cours</option>
+      <option [ngValue]="'TERMINEE'">Terminés</option>
+      <option [ngValue]="'ABANDONNEE'">Abandonnés</option>
+    </select>
+  </label>
+</div>
+
+<!-- Liste -->
+@if (chargement() && inscriptions().length === 0) {
+  <div class="space-y-3">
+    @for (i of [1, 2, 3]; track i) { <div class="h-20 rounded-3xl bg-white border border-dara-border animate-pulse"></div> }
+  </div>
+} @else if (erreur()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+    <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger(page())">Réessayer</button>
+  </div>
+} @else {
+  <p class="text-sm text-dara-text-secondary mb-3">{{ total() }} inscription(s)</p>
+
+  <div class="dc-carte liste" [class.opacity-60]="chargement()">
+    @for (i of inscriptions(); track i.id) {
+      <button type="button" class="ligne" (click)="ouvrir(i)">
+        <span class="avatar">{{ initiales(i.apprenant?.nom) }}</span>
+
+        <span class="qui">
+          <strong>{{ i.apprenant?.nom ?? 'Compte supprimé' }}</strong>
+          <small>{{ i.cours.titre }}</small>
+        </span>
+
+        <span class="avancement">
+          <span class="barre-prog"><span [style.width.%]="i.progression"></span></span>
+          <small>{{ i.progression | number: '1.0-0' }} % · {{ i.nb_chapitres_termines }}/{{ i.nb_chapitres }} chapitres</small>
+        </span>
+
+        <span class="activite">
+          @if (i.derniere_activite) {
+            <small>Actif le {{ i.derniere_activite | date: 'dd/MM/yyyy' }}</small>
+          } @else {
+            <small>Pas encore commencé</small>
+          }
+          @if (i.inactif) { <span class="inactif"><mat-icon>schedule</mat-icon> Inactif</span> }
+        </span>
+
+        @if (i.statut && statuts[i.statut]; as s) {
+          <span class="dc-badge" [style.background]="s.fond" [style.color]="s.couleur">{{ s.libelle }}</span>
+        }
+        <mat-icon class="chevron">chevron_right</mat-icon>
+      </button>
+    } @empty {
+      <div class="dc-vide">
+        <mat-icon class="text-dara-text-muted">group</mat-icon>
+        <p class="font-semibold text-dara-text mt-3">Aucun apprenant ne correspond à ces critères.</p>
+      </div>
+    }
+  </div>
+
+  @if (dernierePage() > 1) {
+    <div class="pagination">
+      <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === 1" (click)="charger(page() - 1)">Précédent</button>
+      <span class="text-sm text-dara-text-secondary">Page {{ page() }} / {{ dernierePage() }}</span>
+      <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === dernierePage()" (click)="charger(page() + 1)">Suivant</button>
+    </div>
+  }
+}
+
+<!-- ============== Détail d'un apprenant ============== -->
+@if (detail(); as d) {
+  <div class="fond" (click)="fermer()">
+    <aside class="panneau" (click)="$event.stopPropagation()" (keydown.escape)="fermer()">
+      <header class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="avatar grand">{{ initiales(d.apprenant?.nom) }}</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-dara-text">{{ d.apprenant?.nom }}</h3>
+            <p class="text-sm text-dara-text-secondary">{{ d.apprenant?.email }}</p>
+          </div>
+        </div>
+        <button type="button" class="btn-icone" (click)="fermer()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
+
+      <div class="synthese">
+        <p class="text-xs font-bold text-dara-text-muted uppercase">{{ d.cours.titre }}</p>
+        <div class="flex items-center gap-3 mt-2">
+          <span class="barre-prog grande"><span [style.width.%]="d.progression"></span></span>
+          <strong>{{ d.progression | number: '1.0-0' }} %</strong>
+        </div>
+        <p class="text-sm text-dara-text-secondary mt-2">
+          Inscrit le {{ d.date_inscription | date: 'dd/MM/yyyy' }}
+          @if (d.derniere_activite) { · dernière activité le {{ d.derniere_activite | date: 'dd/MM/yyyy' }} }
+        </p>
+        @if (d.inactif) {
+          <p class="alerte"><mat-icon>schedule</mat-icon> Aucune activité depuis plus de 14 jours.</p>
+        }
+      </div>
+
+      <h4 class="sous-titre">Chapitres</h4>
+      @if (chargementDetail()) {
+        <div class="h-40 rounded-2xl bg-dara-bg animate-pulse"></div>
+      } @else {
+        @for (c of d.chapitres; track c.id; let premier = $first) {
+          @if (premier || c.module !== d.chapitres[$index - 1].module) {
+            <p class="module">{{ c.module }}</p>
+          }
+          <div class="chapitre">
+            <mat-icon [class]="c.termine ? 'ok' : c.ouvert ? 'encours' : 'attente'">
+              {{ c.termine ? 'check_circle' : c.ouvert ? 'play_circle' : 'radio_button_unchecked' }}
+            </mat-icon>
+            <div class="flex-1 min-w-0">
+              <p class="font-semibold text-dara-text">{{ c.titre }}</p>
+              @if (c.termine && c.date_fin) { <small>Terminé le {{ c.date_fin | date: 'dd/MM/yyyy' }}</small> }
+              @if (c.quiz; as q) {
+                <p class="quiz" [class.quiz-ok]="q.reussi">
+                  <mat-icon>quiz</mat-icon>
+                  {{ q.titre }} ·
+                  @if (q.tentatives === 0) {
+                    pas encore tenté
+                  } @else {
+                    meilleur score {{ q.meilleur_score ?? 0 | number: '1.0-0' }} % (seuil {{ q.seuil }} %) ·
+                    {{ q.tentatives }} tentative(s) · {{ q.reussi ? 'réussi' : 'non réussi' }}
+                  }
+                </p>
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="text-sm text-dara-text-secondary">Ce cours n'a pas encore de chapitre actif.</p>
+        }
+      }
+    </aside>
+  </div>
+}

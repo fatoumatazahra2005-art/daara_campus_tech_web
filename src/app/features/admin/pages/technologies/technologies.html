@@ -1,0 +1,211 @@
+<!-- ============== En-tête ============== -->
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Technologies</h2>
+    <p class="text-dara-text-secondary mt-1">Les technologies proposées aux encadreurs lors de la création d'un cours.</p>
+  </div>
+  <button type="button" class="dc-btn dc-btn-accent" (click)="ouvrirCreation()">
+    <mat-icon>add</mat-icon> Nouvelle technologie
+  </button>
+</div>
+
+<!-- ============== Filtres ============== -->
+<div class="filtres">
+  <nav class="onglets">
+    @for (o of onglets; track o.valeur) {
+      <button type="button" class="onglet" [class.onglet-actif]="filtre() === o.valeur" (click)="filtre.set(o.valeur)">
+        {{ o.libelle }}
+        <span class="compteur">{{ compteurs()[o.valeur] }}</span>
+      </button>
+    }
+  </nav>
+
+  <label class="recherche">
+    <mat-icon>search</mat-icon>
+    <input type="search" placeholder="Rechercher une technologie…" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+  </label>
+</div>
+
+<!-- ============== Grille ============== -->
+@if (chargement()) {
+  <div class="grille">
+    @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+      <div class="h-40 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+    }
+  </div>
+
+} @else if (erreur()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">Impossible de charger les technologies.</p>
+    <p class="text-sm text-dara-text-secondary mt-1">{{ erreur() }}</p>
+    <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger()">Réessayer</button>
+  </div>
+
+} @else if (filtrees().length === 0) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-primary">category</mat-icon>
+    @if (technologies().length === 0) {
+      <p class="font-semibold text-dara-text mt-3">Aucune technologie pour le moment.</p>
+      <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="ouvrirCreation()">
+        <mat-icon>add</mat-icon> Ajouter la première
+      </button>
+    } @else {
+      <p class="font-semibold text-dara-text mt-3">Aucun résultat.</p>
+    }
+  </div>
+
+} @else {
+  <div class="grille">
+    @for (t of filtrees(); track t.id) {
+      @let p = pastille(t.nom);
+      @let src = logo(t.nom, t.icone);
+      <article class="dc-carte techno" [class.inactive]="!t.actif">
+        <div class="flex items-start gap-3">
+          <span class="logo" [style.background]="src ? '#FFFFFF' : p.fond" [style.color]="p.texte">
+            @if (src) {
+              <img [src]="src" [alt]="t.nom" loading="lazy" (error)="logoIntrouvable(src)" />
+            } @else {
+              {{ initiales(t.nom) }}
+            }
+          </span>
+
+          <div class="flex-1 min-w-0">
+            <h3 class="nom">{{ t.nom }}</h3>
+            @if (t.actif) {
+              <span class="dc-badge" style="background:#E6F7F0;color:#157A52"><mat-icon>check_circle</mat-icon> Active</span>
+            } @else {
+              <span class="dc-badge" style="background:#EFEDF4;color:#5B4D86"><mat-icon>visibility_off</mat-icon> Inactive</span>
+            }
+          </div>
+
+          <button type="button" class="btn-menu" [matMenuTriggerFor]="menu" aria-label="Actions">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #menu="matMenu" xPosition="before">
+            <button mat-menu-item (click)="ouvrirModification(t)">
+              <mat-icon>edit</mat-icon><span>Modifier</span>
+            </button>
+            <button mat-menu-item [disabled]="basculeEnCours() === t.id" (click)="basculerActif(t)">
+              <mat-icon>{{ t.actif ? 'visibility_off' : 'visibility' }}</mat-icon>
+              <span>{{ t.actif ? 'Désactiver' : 'Activer' }}</span>
+            </button>
+            @if (supprimable(t)) {
+              <button mat-menu-item class="item-danger" (click)="aSupprimer.set(t)">
+                <mat-icon>delete</mat-icon><span>Supprimer</span>
+              </button>
+            }
+          </mat-menu>
+        </div>
+
+        <p class="description">{{ t.description || 'Aucune description.' }}</p>
+
+        <footer class="pied">
+          <span class="usage" [class.usage-vide]="!utilisee(t)">
+            <mat-icon>menu_book</mat-icon>
+            @if (t.cours_count === undefined) {
+              —
+            } @else {
+              {{ t.cours_count }} cours
+            }
+          </span>
+        </footer>
+      </article>
+    }
+  </div>
+}
+
+<!-- ============== Formulaire (fenêtre) ============== -->
+@if (edition(); as cible) {
+  <div class="fond" (click)="fermer()">
+    <form class="fenetre" (click)="$event.stopPropagation()" (ngSubmit)="enregistrer()" (keydown.escape)="fermer()" novalidate>
+      <header class="flex items-center justify-between mb-5">
+        <h3 class="text-lg font-extrabold text-dara-text">
+          {{ cible === 'nouvelle' ? 'Nouvelle technologie' : 'Modifier « ' + cible.nom + ' »' }}
+        </h3>
+        <button type="button" class="btn-menu" (click)="fermer()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
+
+      @if (erreurForm()) {
+        <div class="dc-alerte dc-alerte-erreur mb-4"><mat-icon>error</mat-icon><span>{{ erreurForm() }}</span></div>
+      }
+
+      <div class="space-y-4">
+        <!-- Aperçu -->
+        <div class="apercu">
+          @let p = pastille(f.nom || '?');
+          @let srcApercu = logo(f.nom, f.icone);
+          <span class="logo logo-grand" [style.background]="srcApercu ? '#FFFFFF' : p.fond" [style.color]="p.texte">
+            @if (srcApercu) {
+              <img [src]="srcApercu" alt="" (error)="logoIntrouvable(srcApercu)" />
+            } @else {
+              {{ f.nom ? initiales(f.nom) : '?' }}
+            }
+          </span>
+          <div>
+            <p class="font-bold text-dara-text">{{ f.nom || 'Nom de la technologie' }}</p>
+            <p class="text-xs text-dara-text-muted">Aperçu de la carte</p>
+          </div>
+        </div>
+
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['nom']">
+          <span>Nom *</span>
+          <input name="nom" [(ngModel)]="f.nom" (ngModelChange)="effacer('nom')" (blur)="normaliserNom()"
+                 placeholder="Ex. : Flutter" maxlength="80" autocomplete="off" />
+          @if (erreurs()['nom']) { <small>{{ erreurs()['nom'] }}</small> }
+        </label>
+
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['description']">
+          <span>Description</span>
+          <textarea name="description" rows="3" [(ngModel)]="f.description" (ngModelChange)="effacer('description')"
+                    placeholder="Ex. : Framework de Google pour créer des applications mobiles multiplateformes." maxlength="500"></textarea>
+          @if (erreurs()['description']) { <small>{{ erreurs()['description'] }}</small> }
+        </label>
+
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['icone']">
+          <span>URL de l'icône</span>
+          <input name="icone" [(ngModel)]="f.icone" (ngModelChange)="effacer('icone')" maxlength="255"
+                 placeholder="Laisser vide pour le logo officiel" />
+          <small>
+            @if (erreurs()['icone']) {
+              {{ erreurs()['icone'] }}
+            } @else {
+              Facultatif. Sans URL, le logo officiel est trouvé d'après le nom (sinon les initiales).
+            }
+          </small>
+        </label>
+
+        <label class="interrupteur">
+          <input type="checkbox" name="actif" [(ngModel)]="f.actif" />
+          <span class="piste"><span class="bouton"></span></span>
+          <span>
+            <span class="block font-semibold text-dara-text">Proposée aux encadreurs</span>
+            <span class="block text-xs text-dara-text-muted">Une technologie inactive n'apparaît plus dans le choix des nouveaux cours.</span>
+          </span>
+        </label>
+      </div>
+
+      <footer class="flex justify-end gap-3 mt-6">
+        <button type="button" class="dc-btn dc-btn-fantome" (click)="fermer()">Annuler</button>
+        <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="enregistrement()">
+          <mat-icon>save</mat-icon>
+          {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </footer>
+    </form>
+  </div>
+}
+
+<!-- ============== Suppression ============== -->
+@if (aSupprimer(); as t) {
+  <app-confirmation
+    [titre]="'Supprimer « ' + t.nom + ' » ?'"
+    message="Cette action est définitive. Si vous voulez seulement la retirer des choix proposés, désactivez-la."
+    icone="delete"
+    libelleConfirmer="Supprimer"
+    [danger]="true"
+    [enCours]="suppressionEnCours()"
+    (confirmer)="confirmerSuppression()"
+    (annuler)="aSupprimer.set(null)"
+  />
+}

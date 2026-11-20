@@ -1,0 +1,101 @@
+@if (questions.length) {
+  <!-- Résumé -->
+  <div class="resume">
+    <span><mat-icon>quiz</mat-icon> {{ questionsActives.length }} question{{ questionsActives.length > 1 ? 's' : '' }} active{{ questionsActives.length > 1 ? 's' : '' }}</span>
+    <span><mat-icon>stars</mat-icon> {{ totalPoints }} point{{ totalPoints > 1 ? 's' : '' }} au total</span>
+    @if (nbInactives) {
+      <span class="resume-inactif"><mat-icon>visibility_off</mat-icon> {{ nbInactives }} désactivée{{ nbInactives > 1 ? 's' : '' }}</span>
+    }
+  </div>
+
+  <ol class="liste">
+    @for (question of questions; track question.id; let i = $index) {
+      <li class="question" [class.question-inactive]="!estActif(question)">
+
+        <!-- En-tête -->
+        <div class="entete">
+          <span class="numero">{{ i + 1 }}</span>
+
+          <div class="flex-1 min-w-0">
+            <p class="enonce">{{ question.enonce }}</p>
+
+            <div class="badges">
+              <span [class]="'badge ' + typeDe(question).classe">
+                <mat-icon>{{ typeDe(question).icone }}</mat-icon>
+                {{ typeDe(question).libelle }}
+              </span>
+              <span class="badge badge-points">
+                {{ question.points }} pt{{ question.points > 1 ? 's' : '' }}
+              </span>
+              @if (!estActif(question)) {
+                <span class="badge badge-inactif">
+                  <mat-icon>visibility_off</mat-icon> Désactivée
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="actions">
+            @if (estActif(question)) {
+              <button type="button" class="btn-modifier" title="Modifier la question" (click)="modifier.emit(question)">
+                <mat-icon>edit</mat-icon>
+              </button>
+            }
+
+            <button
+              type="button"
+              class="interrupteur"
+              [class.interrupteur-actif]="estActif(question)"
+              [disabled]="questionEnBascule(question)"
+              [title]="estActif(question) ? 'Désactiver la question' : 'Réactiver la question'"
+              [attr.aria-label]="estActif(question) ? 'Désactiver la question' : 'Réactiver la question'"
+              (click)="basculerQuestion.emit(question)"
+            >
+              <span class="interrupteur-bouton"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Propositions -->
+        <ul class="propositions">
+          @for (p of propositionsDe(question); track p.id; let j = $index) {
+            <li
+              class="proposition"
+              [class.proposition-correcte]="p.est_correcte && estActif(p)"
+              [class.proposition-inactive]="!estActif(p)"
+            >
+              <span class="lettre">{{ lettres[j] }}</span>
+              <span class="flex-1">{{ p.texte }}</span>
+
+              @if (p.est_correcte) {
+                <mat-icon class="icone-correcte" title="Bonne réponse">check_circle</mat-icon>
+              }
+
+              @if (estActif(question)) {
+                <button
+                  type="button"
+                  class="interrupteur interrupteur-petit"
+                  [class.interrupteur-actif]="estActif(p)"
+                  [disabled]="propositionEnBascule(p)"
+                  [title]="estActif(p) ? 'Désactiver la proposition' : 'Réactiver la proposition'"
+                  [attr.aria-label]="estActif(p) ? 'Désactiver la proposition' : 'Réactiver la proposition'"
+                  (click)="basculerProposition.emit({ question: question, proposition: p })"
+                >
+                  <span class="interrupteur-bouton"></span>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+
+        <!-- Explication -->
+        @if (question.explication) {
+          <p class="explication">
+            <mat-icon>lightbulb</mat-icon>
+            <span>{{ question.explication }}</span>
+          </p>
+        }
+      </li>
+    }
+  </ol>
+}

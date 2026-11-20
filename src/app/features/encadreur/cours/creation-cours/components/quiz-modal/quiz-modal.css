@@ -1,0 +1,428 @@
+/* ============== Fond et fenêtre ============== */
+.fond {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgb(43 26 94 / 0.45);
+  backdrop-filter: blur(3px);
+}
+
+.fenetre {
+  width: 100%;
+  max-width: 48rem;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 28px;
+  box-shadow: 0 30px 60px rgb(43 26 94 / 0.3);
+  overflow: hidden;
+}
+
+/* ============== En-tête ============== */
+.entete {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  background: linear-gradient(135deg, #f1e8fd, #ffffff);
+  border-bottom: 1px solid #e6daf8;
+}
+
+.entete-icone {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #f7881f;
+  color: #ffffff;
+}
+
+.entete-titre {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #2b1a5e;
+}
+
+.entete-sous-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.1rem;
+  font-size: 0.85rem;
+  color: #5b4d86;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entete-sous-titre mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.btn-fermer {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: #5b4d86;
+  transition: background 0.15s;
+}
+
+.btn-fermer:hover {
+  background: #ede4fb;
+}
+
+/* ============== Étapes ============== */
+.etapes {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem 0;
+}
+
+.etape {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.etape-rond {
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.etape-rond mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.etape-active {
+  background: #6a2fc0;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgb(106 47 192 / 0.3);
+}
+
+.etape-faite {
+  background: rgb(31 169 113 / 0.15);
+  color: #1fa971;
+}
+
+.etape-a-venir {
+  background: #ede4fb;
+  color: #9b8bc4;
+}
+
+.etape-libelle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #9b8bc4;
+}
+
+.etape-libelle-actif {
+  color: #2b1a5e;
+}
+
+.compteur {
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #ede4fb;
+  color: #6a2fc0;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.etape-trait {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: #e6daf8;
+}
+
+.etape-trait-fait {
+  background: #1fa971;
+}
+
+/* ============== Contenu ============== */
+.contenu {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+.titre-section {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #2b1a5e;
+}
+
+.libelle {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #2b1a5e;
+}
+
+.champ {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid #e6daf8;
+  border-radius: 14px;
+  background: #f7f2fe;
+  color: #2b1a5e;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.champ::placeholder {
+  color: #9b8bc4;
+}
+
+.champ:focus {
+  border-color: #6a2fc0;
+  box-shadow: 0 0 0 3px rgb(106 47 192 / 0.15);
+}
+
+.champ-erreur {
+  border-color: #e5484d;
+}
+
+.aide {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #9b8bc4;
+}
+
+.aide-erreur {
+  color: #e5484d;
+}
+
+/* ============== Choix du mode ============== */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .modes {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mode {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 18px;
+  border: 2px solid #e6daf8;
+  background: #ffffff;
+  text-align: left;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.mode:hover {
+  border-color: rgb(106 47 192 / 0.4);
+}
+
+.mode mat-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 22px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #ede4fb;
+  color: #6a2fc0;
+}
+
+.mode-actif {
+  border-color: #6a2fc0;
+  box-shadow: 0 8px 18px rgb(106 47 192 / 0.12);
+}
+
+.mode-actif mat-icon {
+  background: #6a2fc0;
+  color: #ffffff;
+}
+
+.mode-libelle {
+  display: block;
+  font-weight: 800;
+  color: #2b1a5e;
+}
+
+.mode-description {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #5b4d86;
+}
+
+/* ============== Messages ============== */
+.message-erreur,
+.alerte {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  font-size: 0.875rem;
+}
+
+.message-erreur {
+  margin-bottom: 1.25rem;
+  background: rgb(229 72 77 / 0.08);
+  border: 1px solid rgb(229 72 77 / 0.3);
+  color: #c52d33;
+}
+
+.alerte {
+  background: rgb(247 136 31 / 0.1);
+  border: 1px solid rgb(247 136 31 / 0.35);
+  color: #c2410c;
+}
+
+/* ============== Pied ============== */
+.pied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e6daf8;
+  background: #fbf8ff;
+}
+
+.btn-primaire,
+.btn-secondaire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 28px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn-primaire {
+  background: #6a2fc0;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgb(106 47 192 / 0.2);
+}
+
+.btn-primaire:hover:not(:disabled) {
+  background: #2b1a5e;
+}
+
+.btn-primaire:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-succes {
+  background: #1fa971;
+  box-shadow: 0 8px 20px rgb(31 169 113 / 0.25);
+}
+
+.btn-succes:hover:not(:disabled) {
+  background: #188a5c;
+}
+
+.btn-secondaire {
+  background: #ffffff;
+  color: #2b1a5e;
+  border: 1px solid #e6daf8;
+}
+
+.btn-secondaire:hover {
+  border-color: #6a2fc0;
+  color: #6a2fc0;
+}
+
+/* ============== Quiz actif / inactif ============== */
+.etat-quiz {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.25rem;
+  border-radius: 16px;
+  background: #e8f7ef;
+  color: #146c43;
+}
+.etat-quiz-inactif {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.interrupteur {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  border: 0;
+  background: #d1d5db;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.interrupteur-actif {
+  background: #1fa971;
+}
+.interrupteur:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.interrupteur-bouton {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: left 0.2s;
+}
+.interrupteur-actif .interrupteur-bouton {
+  left: 21px;
+}

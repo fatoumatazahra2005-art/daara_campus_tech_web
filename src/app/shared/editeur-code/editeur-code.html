@@ -1,0 +1,23 @@
+<div class="editeur" [class.editeur-lecture]="lectureSeule()">
+
+  <!-- Barre : langage + copie -->
+  <div class="barre">
+    <span class="pastilles" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </span>
+
+    <span class="langage">{{ libelleLangage() }}</span>
+
+    @if (lectureSeule()) {
+      <button type="button" class="btn-copier" (click)="copierCode()">
+        <mat-icon>{{ copie() ? 'check' : 'content_copy' }}</mat-icon>
+        {{ copie() ? 'Copié !' : 'Copier' }}
+      </button>
+    } @else {
+      <span class="mode">Édition</span>
+    }
+  </div>
+
+  <!-- Zone CodeMirror -->
+  <div #zoneEditeur class="zone"></div>
+</div>

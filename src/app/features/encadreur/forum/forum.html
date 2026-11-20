@@ -1,0 +1,151 @@
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Forum</h2>
+    <p class="text-dara-text-secondary mt-1">
+      Répondez aux questions des apprenants ou lancez une discussion. Vos messages portent le badge « Encadreur ».
+    </p>
+  </div>
+  <button type="button" class="dc-btn dc-btn-primaire" (click)="ouvrirCreation()">
+    <mat-icon>add_comment</mat-icon> Nouveau sujet
+  </button>
+</div>
+
+<div class="barre">
+  <label class="dc-champ recherche">
+    <input type="search" [(ngModel)]="recherche" (ngModelChange)="surRecherche()" placeholder="Rechercher une question…" />
+  </label>
+  <label class="dc-champ techno">
+    <select [(ngModel)]="technologieId" (ngModelChange)="charger(1)">
+      <option [ngValue]="null">Toutes les technologies</option>
+      @for (t of technologies(); track t.id) {
+        <option [ngValue]="t.id">{{ t.nom }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+<nav class="onglets">
+  @for (o of onglets; track o.valeur) {
+    <button type="button" class="onglet" [class.onglet-actif]="onglet() === o.valeur" (click)="choisirOnglet(o.valeur)">
+      <mat-icon>{{ o.icone }}</mat-icon> {{ o.libelle }}
+    </button>
+  }
+</nav>
+
+@if (chargement() && sujets().length === 0) {
+  <div class="space-y-3">
+    @for (i of [1, 2, 3]; track i) { <div class="h-28 rounded-3xl bg-white border border-dara-border animate-pulse"></div> }
+  </div>
+} @else if (erreur()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+    <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger(page())">Réessayer</button>
+  </div>
+} @else {
+  <p class="text-sm text-dara-text-secondary mb-3">{{ total() }} sujet(s)</p>
+
+  @for (s of sujets(); track s.id) {
+    <a class="dc-carte carte" [routerLink]="['/encadreur/forum', s.id]" [class.opacity-60]="chargement()">
+      <div class="flex flex-wrap items-center gap-2 mb-1">
+        @if (s.technologie) { <span class="techno-badge">{{ s.technologie.nom }}</span> }
+        @if (s.est_mon_sujet) { <span class="mon-sujet">Mon sujet</span> }
+        @if (s.est_resolu) {
+          <span class="etat etat-ok"><mat-icon>task_alt</mat-icon> Résolu</span>
+        } @else if (s.nb_messages === 0) {
+          <span class="etat etat-urgent"><mat-icon>priority_high</mat-icon> Sans réponse</span>
+        }
+      </div>
+
+      <h3 class="titre">{{ s.titre }}</h3>
+      <p class="extrait">{{ s.contenu }}</p>
+
+      <div class="pied">
+        <span class="auteur">
+          {{ s.auteur?.nom ?? 'Utilisateur' }}
+          @if (roleLibelle(s.auteur?.role); as r) { <span class="role">{{ r }}</span> }
+        </span>
+        @if (s.date_creation) { <span>· {{ s.date_creation | date: 'dd/MM/yyyy à HH:mm' }}</span> }
+        @if (s.nb_votes) {
+          <span class="votes"><mat-icon>thumb_up</mat-icon> {{ s.nb_votes }}</span>
+        }
+        <span class="reponses"><mat-icon>chat_bubble_outline</mat-icon> {{ s.nb_messages }}</span>
+      </div>
+    </a>
+  } @empty {
+    <div class="dc-carte dc-vide">
+      <mat-icon class="text-dara-success">forum</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">
+        @switch (onglet()) {
+          @case ('ouverts') { Toutes les questions ont une réponse validée. 👏 }
+          @case ('miens') { Vous n'avez pas encore lancé de discussion. }
+          @default { Aucun sujet dans cette catégorie. }
+        }
+      </p>
+      @if (onglet() === 'miens') {
+        <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="ouvrirCreation()">
+          <mat-icon>add_comment</mat-icon> Nouveau sujet
+        </button>
+      }
+    </div>
+  }
+
+  @if (dernierePage() > 1) {
+    <div class="pagination">
+      <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === 1" (click)="charger(page() - 1)">Précédent</button>
+      <span class="text-sm text-dara-text-secondary">Page {{ page() }} / {{ dernierePage() }}</span>
+      <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === dernierePage()" (click)="charger(page() + 1)">Suivant</button>
+    </div>
+  }
+}
+
+<!-- ============== Fenêtre « Nouveau sujet » ============== -->
+@if (creationOuverte()) {
+  <div class="fond" (click)="fermerCreation()">
+    <form class="fenetre" (click)="$event.stopPropagation()" (ngSubmit)="publier()" (keydown.escape)="fermerCreation()" novalidate>
+      <header class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 class="text-lg font-extrabold text-dara-text">Nouveau sujet</h3>
+          <p class="text-sm text-dara-text-secondary">
+            Une question à poser aux apprenants, un exercice, une annonce… Ils pourront y répondre depuis l'application.
+          </p>
+        </div>
+        <button type="button" class="btn-icone" (click)="fermerCreation()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
+
+      <div class="space-y-4">
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['titre']">
+          <span>Titre *</span>
+          <input name="titre" maxlength="200" [(ngModel)]="nouveau.titre"
+                 placeholder="Ex. : « Défi de la semaine : un formulaire responsive en CSS »" />
+          <small>{{ erreurs()['titre'] || nouveau.titre.trim().length + ' / 200' }}</small>
+        </label>
+
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['technologie_id']">
+          <span>Technologie *</span>
+          <select name="technologie" [(ngModel)]="nouveau.technologie_id">
+            <option [ngValue]="null" disabled>Choisir…</option>
+            @for (t of technologies(); track t.id) {
+              <option [ngValue]="t.id">{{ t.nom }}</option>
+            }
+          </select>
+          @if (erreurs()['technologie_id']) { <small>{{ erreurs()['technologie_id'] }}</small> }
+        </label>
+
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['contenu']">
+          <span>Message *</span>
+          <textarea name="contenu" rows="8" maxlength="10000" [(ngModel)]="nouveau.contenu"
+                    placeholder="Présentez le sujet, ce que vous attendez des apprenants, un exemple de code…"></textarea>
+          <small>{{ erreurs()['contenu'] || nouveau.contenu.trim().length + ' / 10000' }}</small>
+        </label>
+      </div>
+
+      <footer class="flex justify-end gap-3 mt-6">
+        <button type="button" class="dc-btn dc-btn-fantome" (click)="fermerCreation()">Annuler</button>
+        <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="envoi()">
+          <mat-icon>send</mat-icon> {{ envoi() ? 'Publication…' : 'Publier' }}
+        </button>
+      </footer>
+    </form>
+  </div>
+}

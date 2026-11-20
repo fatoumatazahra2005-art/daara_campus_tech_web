@@ -1,0 +1,252 @@
+<!-- ============== En-tête ============== -->
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Formules d'abonnement</h2>
+    <p class="text-dara-text-secondary mt-1">Les offres proposées aux apprenants dans l'application mobile.</p>
+  </div>
+  <button type="button" class="dc-btn dc-btn-accent" (click)="ouvrirCreation()">
+    <mat-icon>add</mat-icon> Nouvelle formule
+  </button>
+</div>
+
+<!-- ============== Filtres ============== -->
+<div class="filtres">
+  <nav class="onglets">
+    @for (o of onglets; track o.valeur) {
+      <button type="button" class="onglet" [class.onglet-actif]="filtreEtat() === o.valeur" (click)="filtreEtat.set(o.valeur)">
+        {{ o.libelle }} <span class="compteur">{{ compteurs()[o.valeur] }}</span>
+      </button>
+    }
+  </nav>
+  <div class="puces">
+    <button type="button" class="puce" [class.puce-active]="!filtrePeriodicite()" (click)="filtrePeriodicite.set(null)">Toutes durées</button>
+    @for (p of listePeriodicites; track p) {
+      <button type="button" class="puce" [class.puce-active]="filtrePeriodicite() === p" (click)="filtrePeriodicite.set(p)">
+        {{ periodicites[p].libelle }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- ============== Formules ============== -->
+@if (chargement()) {
+  <div class="grille">
+    @for (i of [1, 2, 3]; track i) { <div class="h-80 rounded-3xl bg-white border border-dara-border animate-pulse"></div> }
+  </div>
+
+} @else if (erreur()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">Impossible de charger les formules.</p>
+    <p class="text-sm text-dara-text-secondary mt-1">{{ erreur() }}</p>
+    <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger()">Réessayer</button>
+  </div>
+
+} @else if (filtrees().length === 0) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-primary">card_membership</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">
+      {{ formules().length === 0 ? 'Aucune formule pour le moment.' : 'Aucune formule ne correspond aux filtres.' }}
+    </p>
+    @if (formules().length === 0) {
+      <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="ouvrirCreation()"><mat-icon>add</mat-icon> Créer la première</button>
+    }
+  </div>
+
+} @else {
+  <div class="grille">
+    @for (x of filtrees(); track x.id) {
+      <article class="dc-carte formule" [class.retiree]="!x.active">
+        <header class="formule-entete">
+          <div class="min-w-0">
+            <span class="periodicite">{{ x.periodicite ? periodicites[x.periodicite].libelle : '—' }}</span>
+            <h3 class="libelle">{{ x.libelle }}</h3>
+          </div>
+          <button type="button" class="btn-menu" [matMenuTriggerFor]="menu" aria-label="Actions"><mat-icon>more_vert</mat-icon></button>
+          <mat-menu #menu="matMenu" xPosition="before">
+            <button mat-menu-item (click)="ouvrirModification(x)"><mat-icon>edit</mat-icon><span>Modifier</span></button>
+            <button mat-menu-item [disabled]="basculeEnCours() === x.id" (click)="basculerActive(x)">
+              <mat-icon>{{ x.active ? 'remove_shopping_cart' : 'add_shopping_cart' }}</mat-icon>
+              <span>{{ x.active ? 'Retirer de la vente' : 'Remettre en vente' }}</span>
+            </button>
+            @if (x.abonnements_count === 0) {
+              <button mat-menu-item class="item-danger" (click)="aSupprimer.set(x)"><mat-icon>delete</mat-icon><span>Supprimer</span></button>
+            }
+          </mat-menu>
+        </header>
+
+        <div class="prix">
+          <span class="montant">{{ x.prix | number: '1.0-0' }}</span>
+          <span class="devise">FCFA</span>
+          <span class="suffixe">{{ suffixe(x) }}</span>
+        </div>
+        @if (prixMensuel(x); as pm) {
+          <p class="equivalent">soit {{ pm | number: '1.0-0' }} FCFA / mois</p>
+        }
+
+        @if (x.description) { <p class="description">{{ x.description }}</p> }
+
+        <ul class="avantages">
+          @if (x.jours_essai) {
+            <li><mat-icon>redeem</mat-icon>
+              Essai gratuit de {{ x.jours_essai }} jour(s)
+              @if (x.limite_chapitres_essai) { ({{ x.limite_chapitres_essai }} chapitres) }
+            </li>
+          }
+          @if (x.quota_hors_ligne) {
+            <li><mat-icon>download_for_offline</mat-icon> {{ x.quota_hors_ligne }} chapitre(s) hors ligne</li>
+          }
+          @if ((x.nb_echeances_max ?? 1) > 1) {
+            <li><mat-icon>payments</mat-icon> Paiement jusqu'en {{ x.nb_echeances_max }} fois</li>
+          } @else {
+            <li><mat-icon>payments</mat-icon> Paiement en une fois</li>
+          }
+        </ul>
+
+        <footer class="formule-pied">
+          @if (x.active) {
+            <span class="dc-badge" style="background:#E6F7F0;color:#157A52"><mat-icon>storefront</mat-icon> En vente</span>
+          } @else {
+            <span class="dc-badge" style="background:#EFEDF4;color:#5B4D86"><mat-icon>remove_shopping_cart</mat-icon> Retirée</span>
+          }
+          <span class="abonnes"><mat-icon>group</mat-icon> {{ x.abonnements_count ?? 0 }} abonnement(s)</span>
+        </footer>
+      </article>
+    }
+  </div>
+}
+
+<!-- ============== Formulaire ============== -->
+@if (edition(); as cible) {
+  <div class="fond" (click)="fermer()">
+    <form class="fenetre" (click)="$event.stopPropagation()" (ngSubmit)="enregistrer()" (keydown.escape)="fermer()" novalidate>
+      <header class="flex items-center justify-between mb-5">
+        <h3 class="text-lg font-extrabold text-dara-text">
+          {{ cible === 'nouvelle' ? 'Nouvelle formule' : 'Modifier « ' + cible.libelle + ' »' }}
+        </h3>
+        <button type="button" class="btn-menu" (click)="fermer()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
+
+      @if (erreurForm()) {
+        <div class="dc-alerte dc-alerte-erreur mb-4"><mat-icon>error</mat-icon><span>{{ erreurForm() }}</span></div>
+      }
+      @if (conditionsFigees()) {
+        <div class="dc-alerte dc-alerte-info mb-4">
+          <mat-icon>lock</mat-icon>
+          <span>Cette formule a des abonnés : le prix, la périodicité et les échéances ne peuvent plus changer. Pour un nouveau tarif, créez une nouvelle formule.</span>
+        </div>
+      }
+
+      <div class="space-y-4">
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['libelle']">
+          <span>Libellé *</span>
+          <input name="libelle" [(ngModel)]="f.libelle" (ngModelChange)="effacer('libelle')" maxlength="100" placeholder="Ex. : Premium mensuel" autocomplete="off" />
+          @if (erreurs()['libelle']) { <small>{{ erreurs()['libelle'] }}</small> }
+        </label>
+
+        <label class="dc-champ">
+          <span>Description</span>
+          <textarea name="description" rows="2" [(ngModel)]="f.description" maxlength="1000"
+                    placeholder="Ex. : Accès illimité à tous les cours et parcours."></textarea>
+        </label>
+
+        <!-- Périodicité -->
+        <div>
+          <span class="etiquette">Périodicité *</span>
+          <div class="choix-periodicite">
+            @for (p of listePeriodicites; track p) {
+              <button type="button" class="choix" [class.choix-actif]="f.periodicite === p" [disabled]="conditionsFigees()"
+                      (click)="f.periodicite = p; effacer('periodicite')">
+                <span class="font-bold">{{ periodicites[p].libelle }}</span>
+                <span class="text-xs">{{ periodicites[p].mois }} mois</span>
+              </button>
+            }
+          </div>
+          @if (erreurs()['periodicite']) { <small class="erreur">{{ erreurs()['periodicite'] }}</small> }
+        </div>
+
+        <div class="grille-champs">
+          <label class="dc-champ" [class.dc-erreur]="erreurs()['prix']">
+            <span>Prix *</span>
+            <div class="avec-suffixe">
+              <input name="prix" type="number" min="0" step="100" [(ngModel)]="f.prix" (ngModelChange)="effacer('prix')" [disabled]="conditionsFigees()" />
+              <span>FCFA</span>
+            </div>
+            @if (erreurs()['prix']) { <small>{{ erreurs()['prix'] }}</small> }
+          </label>
+
+          <label class="dc-champ" [class.dc-erreur]="erreurs()['nb_echeances_max']">
+            <span>Paiement en plusieurs fois *</span>
+            <div class="avec-suffixe">
+              <input name="nb_echeances_max" type="number" min="1" max="3" [(ngModel)]="f.nb_echeances_max"
+                     (ngModelChange)="effacer('nb_echeances_max')" [disabled]="conditionsFigees()" />
+              <span>fois max.</span>
+            </div>
+            <small>{{ erreurs()['nb_echeances_max'] || '1 = paiement en une seule fois.' }}</small>
+          </label>
+        </div>
+
+        <fieldset class="bloc">
+          <legend>Essai gratuit</legend>
+          <div class="grille-champs">
+            <label class="dc-champ" [class.dc-erreur]="erreurs()['jours_essai']">
+              <span>Durée</span>
+              <div class="avec-suffixe">
+                <input name="jours_essai" type="number" min="0" max="90" [(ngModel)]="f.jours_essai" (ngModelChange)="effacer('jours_essai')" />
+                <span>jours</span>
+              </div>
+              <small>{{ erreurs()['jours_essai'] || '0 ou vide = pas d’essai.' }}</small>
+            </label>
+            <label class="dc-champ" [class.dc-erreur]="erreurs()['limite_chapitres_essai']">
+              <span>Chapitres accessibles</span>
+              <div class="avec-suffixe">
+                <input name="limite_chapitres_essai" type="number" min="0" [(ngModel)]="f.limite_chapitres_essai" (ngModelChange)="effacer('limite_chapitres_essai')" />
+                <span>chap.</span>
+              </div>
+              @if (erreurs()['limite_chapitres_essai']) { <small>{{ erreurs()['limite_chapitres_essai'] }}</small> }
+            </label>
+          </div>
+        </fieldset>
+
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['quota_hors_ligne']">
+          <span>Chapitres téléchargeables hors ligne</span>
+          <div class="avec-suffixe">
+            <input name="quota_hors_ligne" type="number" min="0" [(ngModel)]="f.quota_hors_ligne" (ngModelChange)="effacer('quota_hors_ligne')" />
+            <span>chap.</span>
+          </div>
+          <small>{{ erreurs()['quota_hors_ligne'] || '0 ou vide = pas de téléchargement.' }}</small>
+        </label>
+
+        <label class="interrupteur">
+          <input type="checkbox" name="active" [(ngModel)]="f.active" />
+          <span class="piste"><span class="bouton"></span></span>
+          <span>
+            <span class="block font-semibold text-dara-text">En vente</span>
+            <span class="block text-xs text-dara-text-muted">Proposée aux apprenants dans l'application.</span>
+          </span>
+        </label>
+      </div>
+
+      <footer class="flex justify-end gap-3 mt-6">
+        <button type="button" class="dc-btn dc-btn-fantome" (click)="fermer()">Annuler</button>
+        <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="enregistrement()">
+          <mat-icon>save</mat-icon> {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </footer>
+    </form>
+  </div>
+}
+
+<!-- ============== Suppression ============== -->
+@if (aSupprimer(); as x) {
+  <app-confirmation
+    [titre]="'Supprimer « ' + x.libelle + ' » ?'"
+    message="Cette formule n'a jamais été souscrite : elle sera supprimée définitivement."
+    icone="delete"
+    libelleConfirmer="Supprimer"
+    [danger]="true"
+    [enCours]="suppressionEnCours()"
+    (confirmer)="confirmerSuppression()"
+    (annuler)="aSupprimer.set(null)"
+  />
+}

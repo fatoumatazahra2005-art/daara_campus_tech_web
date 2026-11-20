@@ -1,0 +1,302 @@
+:host {
+  display: block;
+}
+
+.carte {
+  background: #ffffff;
+  border: 1px solid #e6daf8;
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+/* ============== Recherche ============== */
+.recherche {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid #e6daf8;
+  background: #ffffff;
+  color: #9b8bc4;
+}
+
+.recherche:focus-within {
+  border-color: #6a2fc0;
+  box-shadow: 0 0 0 3px rgb(106 47 192 / 0.15);
+}
+
+.recherche input {
+  width: 15rem;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #2b1a5e;
+}
+
+/* ============== Onglets ============== */
+.onglets {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.onglet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.6rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: #ede4fb;
+  color: #5b4d86;
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.onglet mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.onglet:hover {
+  background: #e0d2f7;
+}
+
+.onglet-actif {
+  background: #2b1a5e;
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgb(43 26 94 / 0.25);
+}
+
+.onglet-actif:hover {
+  background: #2b1a5e;
+}
+
+/* L'onglet « En attente » actif est orange : c'est le travail à faire. */
+.onglet-attente.onglet-actif {
+  background: #f7881f;
+  box-shadow: 0 8px 18px rgb(247 136 31 / 0.3);
+}
+
+.onglet-compteur {
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+/* ============== Tableau ============== */
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tableau th {
+  padding: 0.85rem 1.25rem;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9b8bc4;
+  background: #fbf8ff;
+  border-bottom: 1px solid #e6daf8;
+}
+
+.tableau td {
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid #f1eafb;
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+
+.tableau tbody tr {
+  transition: background 0.15s;
+}
+
+.tableau tbody tr:hover {
+  background: #fbf8ff;
+}
+
+.tableau tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.vignette {
+  width: 3.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ede4fb;
+  color: #6a2fc0;
+}
+
+.vignette img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vignette mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+
+.titre {
+  display: block;
+  font-weight: 700;
+  color: #2b1a5e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 22rem;
+}
+
+.sous-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  color: #9b8bc4;
+}
+
+.icone-certifiant {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+  color: #f7881f;
+}
+
+.badge {
+  display: inline-flex;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.btn-examiner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 2.25rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  background: #f7f2fe;
+  color: #6a2fc0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-examiner:hover {
+  background: #ede4fb;
+}
+
+.btn-examiner-prioritaire {
+  background: #6a2fc0;
+  color: #ffffff;
+}
+
+.btn-examiner-prioritaire:hover {
+  background: #2b1a5e;
+}
+
+.btn-examiner mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+/* ============== Pagination ============== */
+.pagination {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1rem;
+  border-top: 1px solid #f1eafb;
+}
+
+.page {
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #5b4d86;
+  transition: background 0.15s;
+}
+
+.page:hover:not(:disabled) {
+  background: #f7f2fe;
+}
+
+.page-active {
+  background: #6a2fc0;
+  color: #ffffff;
+}
+
+.page-active:hover {
+  background: #6a2fc0 !important;
+}
+
+.page:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ============== États vides ============== */
+.vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3.5rem 1rem;
+  text-align: center;
+}
+
+.vide > mat-icon {
+  width: 48px;
+  height: 48px;
+  font-size: 48px;
+}
+
+.btn-primaire {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 28px;
+  background: #6a2fc0;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-primaire:hover {
+  background: #2b1a5e;
+}

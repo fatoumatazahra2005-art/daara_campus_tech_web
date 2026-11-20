@@ -1,0 +1,354 @@
+:host { display: block; }
+
+.carte {
+  background: #ffffff;
+  border: 1px solid #e6daf8;
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+/* ============== En-tête ============== */
+.btn-actualiser {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.6rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e6daf8;
+  color: #6a2fc0;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.btn-actualiser:hover:not(:disabled) { background: #f7f2fe; }
+.btn-actualiser mat-icon { width: 20px; height: 20px; font-size: 20px; }
+.tourne { animation: tourner 1s linear infinite; }
+@keyframes tourner { to { transform: rotate(360deg); } }
+
+/* ============== Tuiles ============== */
+.tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.tuile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.15rem 1.25rem;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid #e6daf8;
+  color: #2b1a5e;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.tuile-icone {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #ede4fb;
+  color: #6a2fc0;
+  margin-bottom: 0.5rem;
+}
+
+.tuile-icone mat-icon { width: 22px; height: 22px; font-size: 22px; }
+
+.tuile-valeur {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tuile-valeur small { font-size: 0.8rem; font-weight: 700; color: inherit; opacity: 0.7; }
+
+.tuile-libelle {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #5b4d86;
+}
+
+.tuile-cliquable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgb(43 26 94 / 0.1);
+}
+
+.fleche { width: 16px; height: 16px; font-size: 16px; }
+
+/* Cours en attente : orange quand il y a du travail */
+.tuile-alerte {
+  background: #fff4e8;
+  border-color: #fcd3a8;
+}
+
+.tuile-alerte .tuile-icone { background: #f7881f; color: #ffffff; }
+.tuile-alerte .tuile-libelle { color: #c2410c; }
+
+/* Revenus : tuile sombre */
+.tuile-sombre {
+  background: linear-gradient(135deg, #2b1a5e, #6a2fc0);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.tuile-sombre .tuile-icone { background: rgb(255 255 255 / 0.15); color: #ffffff; }
+.tuile-sombre .tuile-libelle { color: #e6daf8; }
+
+/* ============== Grille principale ============== */
+.grille {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+@media (max-width: 1024px) {
+  .grille { grid-template-columns: 1fr; }
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #f1eafb;
+}
+
+.entete h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 800;
+  color: #2b1a5e;
+}
+
+.entete h3 mat-icon { color: #6a2fc0; width: 20px; height: 20px; font-size: 20px; }
+
+.lien { font-size: 0.85rem; font-weight: 700; color: #6a2fc0; }
+.lien:hover { text-decoration: underline; }
+
+/* ============== Liste « À traiter » ============== */
+.liste li {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid #f1eafb;
+}
+
+.liste li:last-child { border-bottom: none; }
+.liste li:hover { background: #fbf8ff; }
+
+.liste-icone {
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #fff1e3;
+  color: #f7881f;
+}
+
+.liste-titre {
+  display: block;
+  font-weight: 700;
+  color: #2b1a5e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.liste-sous-titre { display: block; font-size: 0.8rem; color: #9b8bc4; }
+
+.attente {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #9b8bc4;
+  white-space: nowrap;
+}
+
+.attente-longue { color: #c2410c; }
+
+.btn-examiner {
+  height: 2.1rem;
+  padding: 0 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #6a2fc0;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.btn-examiner:hover { background: #2b1a5e; }
+
+.rappels {
+  padding: 0.85rem 1.25rem;
+  background: #fffaf0;
+  border-top: 1px solid #fbe0a3;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.rappels p {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #9a6400;
+}
+
+.rappels mat-icon { width: 18px; height: 18px; font-size: 18px; }
+
+/* ============== Communauté ============== */
+.hero {
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: #2b1a5e;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.roles { margin-top: 1.25rem; display: grid; gap: 0.6rem; }
+
+.roles div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.85rem;
+  border-radius: 14px;
+  background: #f7f2fe;
+}
+
+.roles dt {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  color: #5b4d86;
+}
+
+.roles dt mat-icon { width: 18px; height: 18px; font-size: 18px; color: #6a2fc0; }
+.roles dd { font-weight: 800; color: #2b1a5e; font-variant-numeric: tabular-nums; }
+
+.note-alerte {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #b42328;
+}
+
+.note-alerte mat-icon { width: 18px; height: 18px; font-size: 18px; }
+
+/* ============== Répartitions ============== */
+.repartitions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 1.25rem;
+}
+
+.total {
+  min-width: 2rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #ede4fb;
+  color: #2b1a5e;
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.barre {
+  display: flex;
+  gap: 2px; /* séparation entre segments */
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #f1eafb;
+}
+
+.segment {
+  flex-basis: 0;
+  min-width: 4px;
+  transition: opacity 0.15s;
+}
+
+.barre:hover .segment { opacity: 0.6; }
+.barre .segment:hover { opacity: 1; }
+
+.legende { margin-top: 1rem; display: grid; gap: 0.45rem; }
+
+.legende li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  color: #5b4d86;
+}
+
+.legende-vide { opacity: 0.45; }
+
+.pastille {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.legende-valeur {
+  font-weight: 800;
+  color: #2b1a5e;
+  font-variant-numeric: tabular-nums;
+}
+
+.legende-pct {
+  width: 3rem;
+  text-align: right;
+  font-size: 0.78rem;
+  color: #9b8bc4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============== États ============== */
+.vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3.5rem 1rem;
+  text-align: center;
+}
+
+.vide-compact { padding: 2.25rem 1rem; }
+.vide > mat-icon { width: 44px; height: 44px; font-size: 44px; }
+
+.btn-primaire {
+  display: inline-flex;
+  align-items: center;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 28px;
+  background: #6a2fc0;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-primaire:hover { background: #2b1a5e; }

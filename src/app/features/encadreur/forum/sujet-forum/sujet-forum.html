@@ -1,0 +1,121 @@
+<a routerLink="/encadreur/forum" class="retour"><mat-icon>arrow_back</mat-icon> Retour au forum</a>
+
+@if (chargement()) {
+  <div class="h-48 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+} @else if (erreur()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+    <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger()">Réessayer</button>
+  </div>
+} @else if (sujet(); as s) {
+  <!-- Sujet -->
+  <article class="dc-carte question" [class.question-ok]="s.est_resolu">
+    <div class="flex flex-wrap items-center gap-2">
+      @if (s.technologie) { <span class="techno-badge">{{ s.technologie.nom }}</span> }
+      @if (s.est_resolu) { <span class="etat-ok"><mat-icon>task_alt</mat-icon> Résolu</span> }
+      @if (s.est_mon_sujet && !s.est_resolu) {
+        <button type="button" class="dc-btn dc-btn-fantome !h-9 ml-auto" (click)="resoudre()">
+          <mat-icon>task_alt</mat-icon> Marquer résolu
+        </button>
+      }
+    </div>
+    <h2 class="text-xl font-extrabold text-dara-text mt-2">{{ s.titre }}</h2>
+    <div class="auteur-ligne">
+      <span class="avatar">{{ initiales(s.auteur?.nom) }}</span>
+      <strong>{{ s.auteur?.nom ?? 'Utilisateur' }}</strong>
+      @if (roleLibelle(s.auteur?.role); as r) { <span class="role">{{ r }}</span> }
+      @if (s.date_creation) { <span class="date">{{ s.date_creation | date: 'dd/MM/yyyy à HH:mm' }}</span> }
+    </div>
+    <p class="contenu">{{ s.contenu }}</p>
+  </article>
+
+  <div class="entete-reponses">
+    <h3 class="sous-titre">
+      {{ s.nb_messages === 0 ? 'Aucune réponse pour l’instant' : s.nb_messages + ' réponse(s)' }}
+    </h3>
+    @if (s.nb_votes) {
+      <span class="total-votes"><mat-icon>thumb_up</mat-icon> {{ s.nb_votes }}</span>
+    }
+  </div>
+
+  <!-- Réponses -->
+  @for (m of messages(); track m.id) {
+    <article class="dc-carte reponse"
+             [class.reponse-encadreur]="m.auteur?.role === 'ENCADREUR'"
+             [class.reponse-top]="m.id === meilleureReponse()">
+      @if (m.id === meilleureReponse()) {
+        <p class="badge-top"><mat-icon>star</mat-icon> Réponse la plus utile</p>
+      }
+      <div class="auteur-ligne">
+        <span class="avatar">{{ initiales(m.auteur?.nom) }}</span>
+        <strong>{{ m.auteur?.nom ?? 'Utilisateur' }}</strong>
+        @if (roleLibelle(m.auteur?.role); as r) { <span class="role">{{ r }}</span> }
+        @if (m.date_envoi) { <span class="date">{{ m.date_envoi | date: 'dd/MM/yyyy à HH:mm' }}</span> }
+      </div>
+      <p class="contenu">{{ m.contenu }}</p>
+      <div class="actions">
+        <button type="button" class="utile" [class.utile-actif]="m.a_vote"
+                [disabled]="m.est_mon_message" (click)="voter(m)"
+                [title]="m.est_mon_message ? 'Votre réponse' : m.a_vote ? 'Retirer mon vote' : 'Marquer cette réponse comme utile'">
+          <mat-icon>{{ m.a_vote ? 'thumb_up' : 'thumb_up_off_alt' }}</mat-icon>
+          Utile @if (m.nb_votes > 0) { · {{ m.nb_votes }} }
+        </button>
+        @if (!m.est_mon_message) {
+          <button type="button" class="signaler" (click)="ouvrirSignalement(m)">
+            <mat-icon>flag</mat-icon> Signaler
+          </button>
+        }
+      </div>
+    </article>
+  }
+
+  @if (page() < dernierePage()) {
+    <div class="flex justify-center mb-4">
+      <button type="button" class="dc-btn dc-btn-fantome" [disabled]="chargementSuite()" (click)="chargerSuite()">
+        {{ chargementSuite() ? 'Chargement…' : 'Voir plus de réponses' }}
+      </button>
+    </div>
+  }
+
+  <!-- Répondre -->
+  <form class="dc-carte repondre" (ngSubmit)="repondre()">
+    <label class="dc-champ">
+      <span>Votre réponse</span>
+      <textarea name="reponse" rows="5" maxlength="5000" [(ngModel)]="reponse"
+                placeholder="Expliquez la solution, donnez un exemple de code, orientez vers le bon chapitre…"></textarea>
+      <small>{{ reponse.trim().length }} / 5000</small>
+    </label>
+    <div class="flex justify-end mt-3">
+      <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="envoi() || !reponse.trim()">
+        <mat-icon>send</mat-icon> {{ envoi() ? 'Envoi…' : 'Publier la réponse' }}
+      </button>
+    </div>
+  </form>
+}
+
+<!-- ============== Fenêtre de signalement ============== -->
+@if (aSignaler()) {
+  <div class="fond" (click)="fermerSignalement()">
+    <form class="fenetre" (click)="$event.stopPropagation()" (ngSubmit)="envoyerSignalement()" (keydown.escape)="fermerSignalement()">
+      <h3 class="text-lg font-extrabold text-dara-text">Signaler ce message</h3>
+      <p class="text-sm text-dara-text-secondary mb-3">Un administrateur examinera le message.</p>
+
+      @for (mo of motifs; track mo) {
+        <label class="motif">
+          <input type="radio" name="motif" [value]="mo" [(ngModel)]="motif" /> {{ mo }}
+        </label>
+      }
+      @if (motif === 'Autre') {
+        <label class="dc-champ mt-2">
+          <input name="motifAutre" maxlength="255" [(ngModel)]="motifAutre" placeholder="Précisez le motif" />
+        </label>
+      }
+
+      <footer class="flex justify-end gap-3 mt-5">
+        <button type="button" class="dc-btn dc-btn-fantome" (click)="fermerSignalement()">Annuler</button>
+        <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="!motifFinal()">Signaler</button>
+      </footer>
+    </form>
+  </div>
+}

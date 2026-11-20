@@ -1,0 +1,108 @@
+@if (!estEnModification) {
+  <!-- ============== Affichage du chapitre ============== -->
+  <div class="entete" [class.entete-ouvert]="estOuvert">
+
+    <!-- Zone cliquable : ouvrir / fermer -->
+    <button
+      type="button"
+      class="flex-1 min-w-0 flex items-center gap-3 text-left"
+      (click)="basculer.emit(chapitre.id)"
+      [attr.aria-expanded]="estOuvert"
+    >
+      <span class="icone" [class.icone-vide]="nombreContenus === 0">
+        <mat-icon>{{ nombreContenus === 0 ? 'priority_high' : 'article' }}</mat-icon>
+      </span>
+
+      <span class="min-w-0 flex-1">
+        <span class="titre">{{ chapitre.titre }}</span>
+
+        <span class="infos">
+          <span class="info" [class.info-alerte]="nombreContenus === 0">
+            <mat-icon>layers</mat-icon>
+            @if (nombreContenus === 0) {
+              Aucun contenu
+            } @else {
+              {{ nombreContenus }} contenu{{ nombreContenus > 1 ? 's' : '' }}
+            }
+          </span>
+
+          @if (chapitre.duree_estimee) {
+            <span class="info">
+              <mat-icon>schedule</mat-icon> {{ chapitre.duree_estimee }} min
+            </span>
+          }
+
+          <span class="info info-xp">
+            <mat-icon>bolt</mat-icon> {{ chapitre.xp_recompense }} XP
+          </span>
+        </span>
+      </span>
+
+      <mat-icon class="chevron" [class.chevron-ouvert]="estOuvert">expand_more</mat-icon>
+    </button>
+
+    <!-- Actions -->
+    <div class="actions">
+      <button type="button" class="btn-pastille" (click)="ajouterContenu.emit(chapitre.id)" title="Ajouter un contenu">
+        <mat-icon>add</mat-icon>
+        <span class="hidden md:inline">Contenu</span>
+      </button>
+      <button type="button" class="btn-pastille btn-quiz" (click)="gererQuiz.emit(chapitre.id)" title="Gérer le quiz du chapitre">
+        <mat-icon>quiz</mat-icon>
+        <span class="hidden md:inline">Quiz</span>
+      </button>
+      <button type="button" class="btn-icone" (click)="modifier.emit(chapitre)" title="Modifier le chapitre">
+        <mat-icon>edit</mat-icon>
+      </button>
+      <button type="button" class="btn-icone btn-icone-danger" (click)="supprimer.emit(chapitre.id)" title="Supprimer le chapitre">
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+  </div>
+
+} @else {
+  <!-- ============== Modification du chapitre ============== -->
+  <div class="edition">
+    <p class="edition-titre">
+      <mat-icon>edit</mat-icon> Modifier le chapitre
+    </p>
+
+    <label class="block">
+      <span class="libelle">Titre *</span>
+      <input type="text" [(ngModel)]="chapitreModifie.titre" placeholder="Titre du chapitre" class="champ" />
+    </label>
+
+    <label class="block">
+      <span class="libelle">Objectif pédagogique</span>
+      <textarea [(ngModel)]="chapitreModifie.objectif" rows="2" placeholder="Ce que l'apprenant saura faire à la fin du chapitre" class="champ"></textarea>
+    </label>
+
+    <label class="block">
+      <span class="libelle">Prérequis</span>
+      <textarea [(ngModel)]="chapitreModifie.prerequis" rows="2" placeholder="Connaissances conseillées (facultatif)" class="champ"></textarea>
+    </label>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label class="block">
+        <span class="libelle">Durée estimée (minutes)</span>
+        <input type="number" min="0" [(ngModel)]="chapitreModifie.duree_estimee" class="champ" />
+      </label>
+      <label class="block">
+        <span class="libelle">XP à gagner</span>
+        <input type="number" min="0" [(ngModel)]="chapitreModifie.xp_recompense" class="champ" />
+      </label>
+    </div>
+
+    <div class="flex justify-end gap-3">
+      <button type="button" class="btn-secondaire" (click)="annulerModification.emit()">Annuler</button>
+      <button
+        type="button"
+        class="btn-primaire"
+        [disabled]="!chapitreModifie.titre.trim()"
+        (click)="enregistrerModification.emit()"
+      >
+        Enregistrer
+      </button>
+    </div>
+  </div>
+}

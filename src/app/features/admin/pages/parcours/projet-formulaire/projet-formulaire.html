@@ -1,0 +1,76 @@
+<div class="fond" (click)="fermer()">
+  <form class="fenetre" (click)="$event.stopPropagation()" (ngSubmit)="enregistrer()" novalidate>
+    <header class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-3">
+        <span class="icone-titre"><mat-icon>construction</mat-icon></span>
+        <div>
+          <h3 class="text-lg font-extrabold text-dara-text">{{ projet() ? 'Modifier le projet final' : 'Projet final du parcours' }}</h3>
+          <p class="text-xs text-dara-text-muted">Le projet que l'apprenant réalise pour valider le parcours.</p>
+        </div>
+      </div>
+      <button type="button" class="btn-icone" (click)="fermer()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+    </header>
+
+    @if (erreurGenerale()) {
+      <div class="dc-alerte dc-alerte-erreur mb-4"><mat-icon>error</mat-icon><span>{{ erreurGenerale() }}</span></div>
+    }
+
+    @if ((projet()?.rendus_count ?? 0) > 0) {
+      <div class="dc-alerte dc-alerte-info mb-4">
+        <mat-icon>info</mat-icon>
+        <span>{{ projet()?.rendus_count }} apprenant(s) ont déjà rendu ce projet. Modifiez la consigne avec prudence.</span>
+      </div>
+    }
+
+    <div class="space-y-4">
+      <label class="dc-champ" [class.dc-erreur]="erreurs()['titre']">
+        <span>Titre *</span>
+        <input name="titre" [(ngModel)]="f.titre" (ngModelChange)="effacer('titre')" maxlength="150"
+               placeholder="Ex. : Site vitrine responsive pour une boutique" autocomplete="off" />
+        @if (erreurs()['titre']) { <small>{{ erreurs()['titre'] }}</small> }
+      </label>
+
+      <label class="dc-champ" [class.dc-erreur]="erreurs()['consigne']">
+        <span>Consigne *</span>
+        <textarea name="consigne" rows="7" [(ngModel)]="f.consigne" (ngModelChange)="effacer('consigne')"
+                  placeholder="Ce que l'apprenant doit livrer, les fonctionnalités attendues, les contraintes techniques, le format du rendu (lien GitHub, archive…)."></textarea>
+        <small>{{ erreurs()['consigne'] || f.consigne.trim().length + ' caractère(s) — soyez précis : c\'est la base de la correction.' }}</small>
+      </label>
+
+      <div class="grille">
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['delai_jours']">
+          <span>Délai de rendu *</span>
+          <div class="avec-suffixe">
+            <input name="delai_jours" type="number" min="1" max="365" step="1"
+                   [(ngModel)]="f.delai_jours" (ngModelChange)="effacer('delai_jours')" />
+            <span>jours</span>
+          </div>
+          <div class="raccourcis">
+            @for (d of delaisRapides; track d) {
+              <button type="button" [class.actif]="+f.delai_jours === d" (click)="f.delai_jours = d; effacer('delai_jours')">{{ d }} j</button>
+            }
+          </div>
+          @if (erreurs()['delai_jours']) { <small>{{ erreurs()['delai_jours'] }}</small> }
+        </label>
+
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['note_minimale']">
+          <span>Note minimale pour valider *</span>
+          <div class="avec-suffixe">
+            <input name="note_minimale" type="number" min="0" max="20" step="0.5"
+                   [(ngModel)]="f.note_minimale" (ngModelChange)="effacer('note_minimale')" />
+            <span>/ 20</span>
+          </div>
+          <small>{{ erreurs()['note_minimale'] || 'En dessous, le rendu est à refaire.' }}</small>
+        </label>
+      </div>
+    </div>
+
+    <footer class="flex justify-end gap-3 mt-6">
+      <button type="button" class="dc-btn dc-btn-fantome" (click)="fermer()">Annuler</button>
+      <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="enregistrement()">
+        <mat-icon>{{ projet() ? 'save' : 'add' }}</mat-icon>
+        {{ enregistrement() ? 'Enregistrement…' : (projet() ? 'Enregistrer' : 'Ajouter le projet') }}
+      </button>
+    </footer>
+  </form>
+</div>

@@ -1,0 +1,140 @@
+<div class="min-h-screen bg-dara-bg flex">
+
+  <!-- Fond sombre derrière le menu (petit écran) -->
+  @if (menuOuvert()) {
+    <div class="fixed inset-0 z-30 bg-dara-primary-dark/40 lg:hidden" (click)="basculerMenu()"></div>
+  }
+
+  <!-- ============== Barre latérale ============== -->
+  <aside
+    class="barre fixed lg:sticky top-0 z-40 h-screen w-72 shrink-0 flex flex-col text-white
+           bg-gradient-to-b from-dara-primary to-dara-primary-dark transition-transform duration-200
+           lg:translate-x-0"
+    [class.-translate-x-full]="!menuOuvert()"
+    [class.barre-repliee]="replie()"
+  >
+    <!-- Bouton replier / déplier (grand écran) -->
+    <button
+      type="button"
+      class="bouton-repli"
+      (click)="basculerRepli()"
+      [attr.aria-label]="replie() ? 'Déplier le menu' : 'Replier le menu'"
+      [matTooltip]="replie() ? 'Déplier le menu (Ctrl+B)' : 'Replier le menu (Ctrl+B)'"
+      matTooltipPosition="right"
+    >
+      <mat-icon>{{ replie() ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+    </button>
+
+    <!-- Logo -->
+    <div class="logo flex items-center gap-3 px-6 h-20">
+      <div class="w-10 h-10 shrink-0 rounded-xl bg-white/15 flex items-center justify-center">
+        <mat-icon>school</mat-icon>
+      </div>
+      <div class="masque-replie leading-tight">
+        <div class="text-lg font-black">Dara <span class="text-dara-accent">Campus Tech</span></div>
+        <div class="text-xs text-white/60">Espace encadreur</div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 px-4 py-4 space-y-1 overflow-y-auto overflow-x-hidden">
+      @for (lien of liens; track lien.route) {
+        <a
+          [routerLink]="lien.route"
+          routerLinkActive="lien-actif"
+          [routerLinkActiveOptions]="{
+            paths: lien.exact ? 'exact' : 'subset',
+            queryParams: 'ignored',
+            fragment: 'ignored',
+            matrixParams: 'ignored'
+          }"
+          [matTooltip]="lien.libelle"
+          matTooltipPosition="right"
+          [matTooltipDisabled]="!replie()"
+          class="lien flex items-center gap-3 px-4 py-3 rounded-2xl text-white/80 font-medium transition
+                 hover:bg-white/10 hover:text-white"
+        >
+          <mat-icon class="shrink-0">{{ lien.icone }}</mat-icon>
+          <span class="masque-replie truncate">{{ lien.libelle }}</span>
+        </a>
+      }
+    </nav>
+
+    <!-- Carte d'aide (masquée quand la barre est repliée) -->
+    <div class="masque-replie m-4 p-4 rounded-2xl bg-white/10">
+      <div class="flex items-center gap-2 font-semibold">
+        <mat-icon class="text-dara-accent">tips_and_updates</mat-icon> Rappel
+      </div>
+      <p class="text-sm text-white/75 mt-2 leading-snug">
+        Un cours ne peut être soumis que si chaque chapitre actif contient au moins un bloc.
+      </p>
+    </div>
+  </aside>
+
+  <!-- ============== Contenu ============== -->
+  <div class="flex-1 min-w-0 flex flex-col">
+
+    <!-- En-tête -->
+    <header class="sticky top-0 z-20 h-20 flex items-center gap-4 px-4 lg:px-8
+                   bg-dara-bg/85 backdrop-blur border-b border-dara-border">
+      <button
+        type="button"
+        class="lg:hidden w-10 h-10 rounded-xl bg-dara-surface border border-dara-border flex items-center justify-center text-dara-text"
+        (click)="basculerMenu()"
+        aria-label="Ouvrir le menu"
+      >
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <div class="min-w-0">
+        <h1 class="text-xl lg:text-2xl font-extrabold text-dara-text truncate">{{ titrePage() }}</h1>
+      </div>
+
+      <div class="ml-auto flex items-center gap-3">
+        <a
+          routerLink="/encadreur/cours/nouveau"
+          class="hidden sm:flex items-center gap-2 h-11 px-5 rounded-dara-pill bg-dara-primary text-white font-semibold
+                 shadow-lg shadow-dara-primary/20 hover:bg-dara-primary-dark transition"
+        >
+          <mat-icon>add</mat-icon> Nouveau cours
+        </a>
+
+        <!-- Utilisateur -->
+        <button
+          type="button"
+          [matMenuTriggerFor]="menuUtilisateur"
+          class="flex items-center gap-3 pl-1 pr-3 py-1 rounded-dara-pill bg-dara-surface border border-dara-border
+                 hover:border-dara-primary/40 transition"
+        >
+          <span class="w-9 h-9 rounded-full bg-dara-primary-light text-dara-primary font-bold flex items-center justify-center">
+            {{ initiales() }}
+          </span>
+          <span class="hidden md:block text-left leading-tight">
+            <span class="block text-sm font-semibold text-dara-text">
+              {{ utilisateur()?.prenom }} {{ utilisateur()?.nom }}
+            </span>
+            <span class="block text-xs text-dara-text-hint">Encadreur</span>
+          </span>
+          <mat-icon class="text-dara-text-secondary">expand_more</mat-icon>
+        </button>
+
+        <mat-menu #menuUtilisateur="matMenu" xPosition="before">
+          <div class="px-4 py-2 text-sm text-dara-text-secondary">{{ utilisateur()?.email }}</div>
+          <button mat-menu-item (click)="allerAuProfil()">
+            <mat-icon>account_circle</mat-icon>
+            <span>Mon profil</span>
+          </button>
+          <button mat-menu-item (click)="deconnexion()">
+            <mat-icon class="!text-dara-error">logout</mat-icon>
+            <span class="text-dara-error font-semibold">Déconnexion</span>
+          </button>
+        </mat-menu>
+      </div>
+    </header>
+
+    <!-- Page -->
+    <main class="flex-1 p-4 lg:p-8">
+      <router-outlet />
+    </main>
+  </div>
+</div>

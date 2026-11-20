@@ -1,0 +1,150 @@
+@if (sujet(); as s) {
+  <!-- ============== Fil d'un sujet ============== -->
+  <button type="button" class="lien-retour" (click)="fermerFil()"><mat-icon>arrow_back</mat-icon> Tous les sujets</button>
+
+  <article class="dc-carte sujet-ouvert">
+    <div class="flex flex-wrap items-center gap-2 mb-2">
+      @if (s.technologie) { <span class="techno">{{ s.technologie.nom }}</span> }
+      @if (s.est_resolu) { <span class="dc-badge" style="background:#E6F7F0;color:#157A52"><mat-icon>check_circle</mat-icon> Résolu</span> }
+    </div>
+    <h3 class="text-xl font-extrabold text-dara-text">{{ s.titre }}</h3>
+    <p class="meta">
+      Par <strong>{{ nomPersonne(s.auteur) }}</strong>
+      @if (s.auteur?.role && roles[s.auteur!.role!]; as r) {
+        <span class="role" [style.background]="r.fond" [style.color]="r.couleur">{{ r.libelle }}</span>
+      }
+      @if (s.date_creation) { · {{ s.date_creation | date: 'dd/MM/yyyy HH:mm' }} }
+    </p>
+    <p class="contenu-sujet">{{ s.contenu }}</p>
+    <p class="text-xs text-dara-text-muted mt-3">
+      {{ s.nb_messages }} réponse(s) @if (s.nb_masques) { · {{ s.nb_masques }} masquée(s) }
+    </p>
+  </article>
+
+  @if (chargementFil()) {
+    <div class="space-y-3 mt-4">
+      @for (i of [1, 2, 3]; track i) { <div class="h-24 rounded-2xl bg-white border border-dara-border animate-pulse"></div> }
+    </div>
+  } @else {
+    <div class="fil">
+      @for (m of messages(); track m.id) {
+        <div class="message" [class.message-masque]="m.est_masque" [class.message-signale]="!m.est_masque && m.signalements_en_attente > 0">
+          <div class="message-entete">
+            <span class="dc-avatar avatar">{{ (m.auteur?.prenom?.[0] ?? '') + (m.auteur?.nom?.[0] ?? '') }}</span>
+            <span class="flex-1 min-w-0">
+              <strong>{{ nomPersonne(m.auteur) }}</strong>
+              @if (m.auteur?.role && roles[m.auteur!.role!]; as r) {
+                <span class="role" [style.background]="r.fond" [style.color]="r.couleur">{{ r.libelle }}</span>
+              }
+              <span class="date">{{ m.date_envoi | date: 'dd/MM/yyyy HH:mm' }}</span>
+            </span>
+
+            @if (m.est_masque) {
+              <button type="button" class="dc-btn dc-btn-secondaire !h-8" (click)="aConfirmer.set({ message: m, masquer: false })">
+                <mat-icon>visibility</mat-icon> Rétablir
+              </button>
+            } @else {
+              <button type="button" class="dc-btn btn-masquer !h-8" (click)="aConfirmer.set({ message: m, masquer: true })">
+                <mat-icon>visibility_off</mat-icon> Masquer
+              </button>
+            }
+          </div>
+
+          <p class="message-contenu">{{ m.contenu }}</p>
+
+          <div class="message-pied">
+            <span><mat-icon>thumb_up</mat-icon> {{ m.nb_votes }}</span>
+            @if (m.nb_signalements) {
+              <span class="signale"><mat-icon>flag</mat-icon> {{ m.nb_signalements }} signalement(s)
+                @if (m.signalements_en_attente) { · {{ m.signalements_en_attente }} en attente }
+              </span>
+            }
+            @if (m.est_masque) {
+              <span class="masque">
+                <mat-icon>visibility_off</mat-icon> Masqué
+                @if (m.date_masquage) { le {{ m.date_masquage | date: 'dd/MM/yyyy' }} }
+                @if (m.masque_par) { par {{ m.masque_par }} }
+              </span>
+            }
+          </div>
+        </div>
+      } @empty {
+        <p class="dc-carte p-6 text-sm text-dara-text-secondary text-center mt-4">Aucune réponse à ce sujet.</p>
+      }
+    </div>
+  }
+
+} @else {
+  <!-- ============== Liste des sujets ============== -->
+  <div class="barre">
+    <label class="recherche">
+      <mat-icon>search</mat-icon>
+      <input type="search" placeholder="Titre ou contenu d'un sujet…" [ngModel]="recherche()" (ngModelChange)="surRecherche($event)" />
+    </label>
+    <button type="button" class="puce" [class.puce-active]="avecSignalements()" (click)="basculerSignales()">
+      <mat-icon>flag</mat-icon> Avec messages signalés
+    </button>
+  </div>
+
+  @if (chargement() && sujets().length === 0) {
+    <div class="space-y-3">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="h-24 rounded-2xl bg-white border border-dara-border animate-pulse"></div> }
+    </div>
+  } @else if (erreur()) {
+    <div class="dc-carte dc-vide">
+      <mat-icon class="text-dara-error">cloud_off</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+      <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger(page())">Réessayer</button>
+    </div>
+  } @else {
+    @for (s of sujets(); track s.id) {
+      <button type="button" class="dc-carte sujet" [class.opacity-60]="chargement()" (click)="ouvrir(s)">
+        <div class="flex-1 min-w-0 text-left">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="titre">{{ s.titre }}</span>
+            @if (s.est_resolu) { <span class="dc-badge" style="background:#E6F7F0;color:#157A52">Résolu</span> }
+          </div>
+          <p class="extrait">{{ s.contenu }}</p>
+          <p class="meta">
+            {{ nomPersonne(s.auteur) }}
+            @if (s.technologie) { · {{ s.technologie.nom }} }
+            @if (s.date_creation) { · {{ s.date_creation | date: 'dd/MM/yyyy' }} }
+          </p>
+        </div>
+        <div class="compteurs">
+          <span title="Réponses"><mat-icon>forum</mat-icon> {{ s.nb_messages }}</span>
+          @if (s.nb_signales) { <span class="signale" title="Messages signalés"><mat-icon>flag</mat-icon> {{ s.nb_signales }}</span> }
+          @if (s.nb_masques) { <span class="masque" title="Messages masqués"><mat-icon>visibility_off</mat-icon> {{ s.nb_masques }}</span> }
+        </div>
+      </button>
+    } @empty {
+      <div class="dc-carte dc-vide">
+        <mat-icon class="text-dara-primary">forum</mat-icon>
+        <p class="font-semibold text-dara-text mt-3">Aucun sujet.</p>
+      </div>
+    }
+
+    @if (dernierePage() > 1) {
+      <div class="pagination">
+        <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === 1" (click)="charger(page() - 1)">Précédent</button>
+        <span class="text-sm text-dara-text-secondary">Page {{ page() }} / {{ dernierePage() }} · {{ total() }} sujet(s)</span>
+        <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === dernierePage()" (click)="charger(page() + 1)">Suivant</button>
+      </div>
+    }
+  }
+}
+
+@if (aConfirmer(); as c) {
+  <app-confirmation
+    [titre]="c.masquer ? 'Masquer ce message ?' : 'Rétablir ce message ?'"
+    [message]="c.masquer
+      ? 'Le message de ' + nomPersonne(c.message.auteur) + ' ne sera plus visible sur le forum. Ses signalements en attente seront clos.'
+      : 'Le message redeviendra visible sur le forum.'"
+    [icone]="c.masquer ? 'visibility_off' : 'visibility'"
+    [libelleConfirmer]="c.masquer ? 'Masquer' : 'Rétablir'"
+    [danger]="c.masquer"
+    [enCours]="actionEnCours()"
+    (confirmer)="confirmer()"
+    (annuler)="aConfirmer.set(null)"
+  />
+}

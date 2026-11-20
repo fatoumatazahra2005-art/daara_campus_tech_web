@@ -1,0 +1,209 @@
+<!-- ============== En-tête ============== -->
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Référentiel</h2>
+    <p class="text-dara-text-secondary mt-1">
+      Les listes de valeurs de l’application. Les valeurs « Système » sont utilisées par les règles de gestion et ne peuvent pas être modifiées.
+    </p>
+  </div>
+
+  <label class="recherche">
+    <mat-icon>search</mat-icon>
+    <input type="search" placeholder="Rechercher une valeur…" [ngModel]="recherche()" (ngModelChange)="surRecherche($event)" />
+  </label>
+</div>
+
+@if (message(); as m) {
+  <div class="bandeau" [class.bandeau-erreur]="m.erreur">
+    <mat-icon>{{ m.erreur ? 'error' : 'check_circle' }}</mat-icon> {{ m.texte }}
+  </div>
+}
+
+<div class="disposition">
+  <!-- ============== Types ============== -->
+  <aside class="dc-carte types">
+    <p class="types-titre">Listes</p>
+    @if (chargementTypes()) {
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="h-10 rounded-xl bg-dara-bg animate-pulse mb-2"></div>
+      }
+    } @else {
+      @for (t of types(); track t.type) {
+        <button
+          type="button"
+          class="type"
+          [class.type-actif]="!enRecherche() && typeChoisi() === t.type"
+          (click)="choisirType(t.type)"
+        >
+          <span class="min-w-0">
+            <span class="type-libelle">{{ libelleType(t.type) }}</span>
+            <span class="type-code">{{ t.type }}</span>
+          </span>
+          <span class="type-compteur" [title]="t.actives + ' active(s) sur ' + t.total">{{ t.actives }}/{{ t.total }}</span>
+        </button>
+      }
+    }
+  </aside>
+
+  <!-- ============== Valeurs ============== -->
+  <section class="dc-carte valeurs">
+    <div class="valeurs-entete">
+      <div>
+        @if (enRecherche()) {
+          <h3 class="font-extrabold text-dara-text">Résultats pour « {{ recherche() }} »</h3>
+          <p class="text-sm text-dara-text-secondary">Dans toutes les listes</p>
+        } @else if (typeChoisi(); as type) {
+          <h3 class="font-extrabold text-dara-text">{{ libelleType(type) }}</h3>
+          <p class="text-sm text-dara-text-secondary">Type <code>{{ type }}</code></p>
+        }
+      </div>
+      @if (!enRecherche() && typeChoisi()) {
+        <button type="button" class="dc-btn dc-btn-accent" (click)="ouvrirAjout()">
+          <mat-icon>add</mat-icon> Nouvelle valeur
+        </button>
+      }
+    </div>
+
+    @if (chargement()) {
+      <div class="p-5 space-y-3">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="h-14 rounded-2xl bg-dara-bg animate-pulse"></div>
+        }
+      </div>
+
+    } @else if (erreur()) {
+      <div class="dc-vide">
+        <mat-icon class="text-dara-error">cloud_off</mat-icon>
+        <p class="font-semibold text-dara-text mt-3">Impossible de charger le référentiel.</p>
+        <p class="text-sm text-dara-text-secondary mt-1">{{ erreur() }}</p>
+        <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="chargerValeurs()">Réessayer</button>
+      </div>
+
+    } @else if (valeursAffichees().length === 0) {
+      <div class="dc-vide">
+        <mat-icon class="text-dara-primary">search_off</mat-icon>
+        <p class="font-semibold text-dara-text mt-3">Aucune valeur.</p>
+      </div>
+
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="tableau">
+          <thead>
+          <tr>
+            @if (enRecherche()) { <th>Liste</th> }
+            <th>Valeur</th>
+            <th class="hidden md:table-cell">Description</th>
+            <th class="hidden sm:table-cell text-center">Ordre</th>
+            <th class="hidden lg:table-cell text-center">Utilisations</th>
+            <th class="text-center">Proposée</th>
+            <th class="text-right">Actions</th>
+          </tr>
+          </thead>
+          <tbody>
+            @for (v of valeursAffichees(); track v.id) {
+              <tr [class.inactive]="!v.active">
+                @if (enRecherche()) {
+                  <td class="text-sm text-dara-text-secondary">{{ libelleType(v.type) }}</td>
+                }
+                <td>
+                  <span class="valeur">{{ v.value }}</span>
+                  @if (v.est_systeme) {
+                    <span class="badge-systeme" title="Utilisée par les règles de gestion">
+                      <mat-icon>lock</mat-icon> Système
+                    </span>
+                  }
+                </td>
+                <td class="hidden md:table-cell text-sm text-dara-text-secondary">{{ v.description || '—' }}</td>
+                <td class="hidden sm:table-cell text-center text-dara-text-secondary">{{ v.ordre }}</td>
+                <td class="hidden lg:table-cell text-center text-dara-text-secondary">{{ v.utilisations }}</td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    class="interrupteur"
+                    [class.interrupteur-actif]="v.active"
+                    [disabled]="v.est_systeme || enCours() === v.id"
+                    [title]="v.est_systeme ? 'Valeur système : toujours active' : (v.active ? 'Désactiver' : 'Activer')"
+                    (click)="basculerActive(v)"
+                  >
+                    <span class="interrupteur-bouton"></span>
+                  </button>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    class="action"
+                    [disabled]="v.est_systeme"
+                    [title]="v.est_systeme ? 'Valeur système : non modifiable' : 'Modifier'"
+                    (click)="ouvrirModification(v)"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button
+                    type="button"
+                    class="action action-danger"
+                    [disabled]="!v.supprimable || enCours() === v.id"
+                    [title]="v.est_systeme ? 'Valeur système : non supprimable' : (v.utilisations > 0 ? 'Déjà utilisée : désactivez-la plutôt' : 'Supprimer')"
+                    (click)="supprimer(v)"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- ============== Fenêtre ajout / modification ============== -->
+@if (mode(); as m) {
+  <div class="fond" (click)="fermer()">
+    <form class="modale" (click)="$event.stopPropagation()" (ngSubmit)="enregistrer()">
+      <h3 class="text-lg font-extrabold text-dara-text">
+        {{ m === 'ajout' ? 'Nouvelle valeur' : 'Modifier ' + edition()?.value }}
+      </h3>
+      <p class="text-sm text-dara-text-secondary mt-1">Liste : {{ libelleType(typeChoisi() ?? edition()?.type ?? '') }}</p>
+
+      <label class="champ">
+        <span>Valeur</span>
+        <input
+          name="value"
+          [ngModel]="formulaire.value"
+          (ngModelChange)="surSaisieValue($event)"
+          [disabled]="m === 'modification'"
+          placeholder="EX_VALEUR"
+          maxlength="50"
+          required
+        />
+        @if (m === 'modification') {
+          <small>La valeur ne change pas : elle sert de clé dans les données.</small>
+        } @else {
+          <small>Majuscules, chiffres et « _ » (ex. WO, ORANGE_MONEY).</small>
+        }
+      </label>
+
+      <label class="champ">
+        <span>Description</span>
+        <input name="description" [(ngModel)]="formulaire.description" maxlength="255" placeholder="Précision sur l’usage" />
+      </label>
+
+      <label class="champ">
+        <span>Ordre d’affichage</span>
+        <input name="ordre" type="number" min="1" max="999" [(ngModel)]="formulaire.ordre" placeholder="Automatique" />
+      </label>
+
+      @if (erreurFormulaire()) {
+        <p class="text-sm font-semibold text-dara-error mt-3">{{ erreurFormulaire() }}</p>
+      }
+
+      <div class="flex justify-end gap-2 mt-6">
+        <button type="button" class="dc-btn" (click)="fermer()" [disabled]="enregistrement()">Annuler</button>
+        <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="enregistrement()">
+          {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+}

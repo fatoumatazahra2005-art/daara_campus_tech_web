@@ -1,0 +1,62 @@
+<div class="fond" (click)="fermer()">
+  <form class="fenetre" (click)="$event.stopPropagation()" (ngSubmit)="enregistrer()" novalidate>
+    <header class="flex items-center justify-between mb-5">
+      <h3 class="text-lg font-extrabold text-dara-text">
+        {{ parcours() ? 'Modifier le parcours' : 'Nouveau parcours' }}
+      </h3>
+      <button type="button" class="btn-icone" (click)="fermer()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+    </header>
+
+    @if (erreurGenerale()) {
+      <div class="dc-alerte dc-alerte-erreur mb-4"><mat-icon>error</mat-icon><span>{{ erreurGenerale() }}</span></div>
+    }
+
+    <div class="space-y-4">
+      <!-- Image -->
+      <div class="zone-image" [class.zone-erreur]="erreurs()['image']">
+        @if (apercu(); as src) {
+          <img [src]="src" alt="" />
+        } @else {
+          <div class="image-vide">
+            <mat-icon>add_photo_alternate</mat-icon>
+            <span>Image de couverture</span>
+          </div>
+        }
+        <div class="image-actions">
+          <label class="dc-btn dc-btn-fantome !h-9 cursor-pointer">
+            <mat-icon>upload</mat-icon> {{ apercu() ? 'Changer' : 'Choisir' }}
+            <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="choisirImage($event)" />
+          </label>
+          @if (aNouvelleImage()) {
+            <button type="button" class="dc-btn dc-btn-fantome !h-9" (click)="annulerImage()">Annuler</button>
+          }
+        </div>
+      </div>
+      <small class="aide" [class.aide-erreur]="erreurs()['image']">
+        {{ erreurs()['image'] || 'JPEG, PNG ou WEBP, 2 Mo maximum. Facultatif.' }}
+      </small>
+
+      <label class="dc-champ" [class.dc-erreur]="erreurs()['titre']">
+        <span>Titre *</span>
+        <input name="titre" [(ngModel)]="titre" (ngModelChange)="effacer('titre')" maxlength="150"
+               placeholder="Ex. : Développeur mobile Flutter" autocomplete="off" />
+        @if (erreurs()['titre']) { <small>{{ erreurs()['titre'] }}</small> }
+      </label>
+
+      <label class="dc-champ" [class.dc-erreur]="erreurs()['description']">
+        <span>Description</span>
+        <textarea name="description" rows="4" [(ngModel)]="description" (ngModelChange)="effacer('description')"
+                  placeholder="Ce que l'apprenant saura faire à la fin du parcours…"></textarea>
+        @if (erreurs()['description']) { <small>{{ erreurs()['description'] }}</small> }
+      </label>
+    </div>
+
+    <footer class="flex justify-end gap-3 mt-6">
+      <button type="button" class="dc-btn dc-btn-fantome" (click)="fermer()">Annuler</button>
+      <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="enregistrement()">
+        <mat-icon>{{ parcours() ? 'save' : 'add' }}</mat-icon>
+        {{ enregistrement() ? 'Enregistrement…' : (parcours() ? 'Enregistrer' : 'Créer le parcours') }}
+      </button>
+    </footer>
+  </form>
+</div>

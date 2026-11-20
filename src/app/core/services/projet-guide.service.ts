@@ -1,0 +1,84 @@
+
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+import {
+  ProjetGuideRequest,
+  ProjetGuideResponse
+} from '../models/projet-guide.model';
+
+import {
+  EtapeRequest,
+  EtapeProjetGuideResponse
+} from '../models/etape-projet-guide.model';
+
+import { environment } from '../../../../environments/environment';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ProjetGuideService {
+
+  private readonly apiUrl = `${environment.apiUrl}/encadreur`;
+
+  constructor(private http: HttpClient) {}
+
+  // Créer un projet guidé
+  creerProjet(
+    coursId: number,
+    donnees: ProjetGuideRequest
+  ): Observable<ProjetGuideResponse> {
+    return this.http.post<ProjetGuideResponse>(
+      `${this.apiUrl}/cours/${coursId}/projets-guides`,
+      donnees
+    );
+  }
+
+  // Modifier un projet guidé
+  modifierProjet(
+    projetId: number,
+    donnees: Partial<ProjetGuideRequest>
+  ): Observable<ProjetGuideResponse> {
+    return this.http.put<ProjetGuideResponse>(
+      `${this.apiUrl}/projets-guides/${projetId}`,
+      donnees
+    );
+  }
+
+  // Supprimer un projet guidé
+  supprimerProjet(projetId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.apiUrl}/projets-guides/${projetId}`
+    );
+  }
+
+  // Ajouter une étape
+  ajouterEtape(
+    projetId: number,
+    donnees: EtapeRequest
+  ): Observable<EtapeProjetGuideResponse> {
+    return this.http.post<EtapeProjetGuideResponse>(
+      `${this.apiUrl}/projets-guides/${projetId}/etapes`,
+      donnees
+    );
+  }
+
+  // Modifier une étape
+  modifierEtape(
+    etapeId: number,
+    donnees: Partial<EtapeRequest>
+  ): Observable<EtapeProjetGuideResponse> {
+    return this.http.put<EtapeProjetGuideResponse>(
+      `${this.apiUrl}/etapes/${etapeId}`,
+      donnees
+    );
+  }
+
+  // Supprimer une étape
+  supprimerEtape(etapeId: number): Observable<void> {
+    return this.http.delete<void>(
+      `${this.apiUrl}/etapes/${etapeId}`
+    );
+  }
+}

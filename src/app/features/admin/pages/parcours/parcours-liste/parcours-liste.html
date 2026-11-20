@@ -1,0 +1,109 @@
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Parcours</h2>
+    <p class="text-dara-text-secondary mt-1">Des cours publiés, enchaînés dans un ordre, avec un projet final.</p>
+  </div>
+  <button type="button" class="dc-btn dc-btn-accent" (click)="creation.set(true)">
+    <mat-icon>add</mat-icon> Nouveau parcours
+  </button>
+</div>
+
+<div class="filtres">
+  <nav class="onglets">
+    @for (o of onglets; track o.libelle) {
+      <button type="button" class="onglet" [class.onglet-actif]="filtre() === o.valeur" (click)="choisirFiltre(o.valeur)">
+        {{ o.libelle }}
+        @if (filtre() === o.valeur && !chargement()) { <span class="compteur">{{ total() }}</span> }
+      </button>
+    }
+  </nav>
+  <label class="recherche">
+    <mat-icon>search</mat-icon>
+    <input type="search" placeholder="Rechercher un parcours…" [ngModel]="recherche()" (ngModelChange)="surRecherche($event)" />
+  </label>
+</div>
+
+@if (chargement() && parcours().length === 0) {
+  <div class="grille">
+    @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+      <div class="h-72 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+    }
+  </div>
+
+} @else if (erreur()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">Impossible de charger les parcours.</p>
+    <p class="text-sm text-dara-text-secondary mt-1">{{ erreur() }}</p>
+    <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger(page())">Réessayer</button>
+  </div>
+
+} @else if (parcours().length === 0) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-primary">route</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">Aucun parcours.</p>
+    @if (!filtre() && !recherche()) {
+      <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="creation.set(true)">
+        <mat-icon>add</mat-icon> Créer le premier parcours
+      </button>
+    }
+  </div>
+
+} @else {
+  <div class="grille" [class.opacity-60]="chargement()">
+    @for (p of parcours(); track p.id) {
+      @let s = statutDe(p);
+      @let techs = p.technologies ?? [];
+      <a [routerLink]="['/admin/parcours', p.id]" class="dc-carte carte">
+        <div class="couverture">
+          @if (p.image) {
+            <img [src]="p.image" [alt]="p.titre" loading="lazy" />
+          } @else if (techs.length > 0) {
+            <!-- Pas d'image : les logos des technologies remplacent la couverture -->
+            <div class="logos-couverture">
+              <app-logos-technologies [technologies]="techs" [taille]="44" [max]="4" />
+            </div>
+          } @else {
+            <mat-icon>route</mat-icon>
+          }
+          @if (s && statuts[s]; as a) {
+            <span class="dc-badge badge-statut" [style.background]="a.fond" [style.color]="a.couleur">
+              <mat-icon>{{ a.icone }}</mat-icon> {{ a.libelle }}
+            </span>
+          }
+        </div>
+
+        <div class="corps">
+          <h3 class="titre">{{ p.titre }}</h3>
+          <p class="description">{{ p.description || 'Aucune description.' }}</p>
+
+          @if (techs.length > 0) {
+            <div class="technologies">
+              <app-logos-technologies [technologies]="techs" [taille]="26" [max]="5" />
+            </div>
+          }
+
+          <div class="compteurs">
+            <span><mat-icon>menu_book</mat-icon> {{ p.cours_count ?? 0 }} cours</span>
+            <span><mat-icon>construction</mat-icon> {{ p.projets_count ?? 0 }} projet(s)</span>
+            <span><mat-icon>group</mat-icon> {{ p.inscriptions_count ?? 0 }} inscrit(s)</span>
+          </div>
+        </div>
+      </a>
+    }
+  </div>
+
+  @if (dernierePage() > 1) {
+    <div class="pagination">
+      <button type="button" class="page" [disabled]="page() === 1" (click)="allerPage(page() - 1)"><mat-icon>chevron_left</mat-icon></button>
+      @for (n of pages(); track n) {
+        <button type="button" class="page" [class.page-active]="n === page()" (click)="allerPage(n)">{{ n }}</button>
+      }
+      <button type="button" class="page" [disabled]="page() === dernierePage()" (click)="allerPage(page() + 1)"><mat-icon>chevron_right</mat-icon></button>
+    </div>
+  }
+}
+
+@if (creation()) {
+  <app-parcours-formulaire (enregistre)="apresCreation($event)" (ferme)="creation.set(false)" />
+}

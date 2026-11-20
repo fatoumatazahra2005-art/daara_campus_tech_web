@@ -1,0 +1,251 @@
+:host {
+  display: block;
+}
+
+/* ============== En-tête du chapitre ============== */
+.entete {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+  transition: background 0.15s;
+}
+
+.entete:hover {
+  background: #fbf8ff;
+}
+
+.entete-ouvert {
+  background: #f7f2fe;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.icone {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #ede4fb;
+  color: #6a2fc0;
+}
+
+/* Chapitre sans contenu : bloque la soumission (RG1) */
+.icone-vide {
+  background: rgb(247 136 31 / 0.15);
+  color: #c2410c;
+}
+
+.titre {
+  display: block;
+  font-weight: 700;
+  color: #2b1a5e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.infos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.info {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #9b8bc4;
+}
+
+.info mat-icon {
+  width: 15px;
+  height: 15px;
+  font-size: 15px;
+}
+
+.info-alerte {
+  color: #c2410c;
+}
+
+.info-xp {
+  color: #b7860b;
+}
+
+.chevron {
+  color: #9b8bc4;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+
+.chevron-ouvert {
+  transform: rotate(180deg);
+  color: #6a2fc0;
+}
+
+/* ============== Actions ============== */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.btn-pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 2rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  background: #ede4fb;
+  color: #6a2fc0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-pastille:hover {
+  background: #6a2fc0;
+  color: #ffffff;
+}
+
+.btn-pastille mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.btn-quiz {
+  background: rgb(247 136 31 / 0.15);
+  color: #c2410c;
+}
+
+.btn-quiz:hover {
+  background: #f7881f;
+  color: #ffffff;
+}
+
+.btn-icone {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #6a2fc0;
+  transition: background 0.15s;
+}
+
+.btn-icone mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+
+.btn-icone:hover {
+  background: #ede4fb;
+}
+
+.btn-icone-danger {
+  color: #e5484d;
+}
+
+.btn-icone-danger:hover {
+  background: rgb(229 72 77 / 0.1);
+}
+
+/* ============== Mode modification ============== */
+.edition {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  background: #f7f2fe;
+  border-left: 4px solid #6a2fc0;
+  border-radius: 16px;
+}
+
+.edition-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 800;
+  color: #2b1a5e;
+}
+
+.edition-titre mat-icon {
+  color: #6a2fc0;
+}
+
+.libelle {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #2b1a5e;
+}
+
+.champ {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 1px solid #e6daf8;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #2b1a5e;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.champ::placeholder {
+  color: #9b8bc4;
+}
+
+.champ:focus {
+  border-color: #6a2fc0;
+  box-shadow: 0 0 0 3px rgb(106 47 192 / 0.15);
+}
+
+.btn-primaire,
+.btn-secondaire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  padding: 0 1.25rem;
+  border-radius: 28px;
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn-primaire {
+  background: #6a2fc0;
+  color: #ffffff;
+}
+
+.btn-primaire:hover:not(:disabled) {
+  background: #2b1a5e;
+}
+
+.btn-primaire:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-secondaire {
+  background: #ffffff;
+  color: #2b1a5e;
+  border: 1px solid #e6daf8;
+}
+
+.btn-secondaire:hover {
+  border-color: #6a2fc0;
+  color: #6a2fc0;
+}

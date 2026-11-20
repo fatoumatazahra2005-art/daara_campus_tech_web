@@ -1,0 +1,120 @@
+:host {
+  display: block;
+}
+
+.editeur {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #282c34; /* fond du thème One Dark */
+  border: 1px solid #1f1938;
+  box-shadow: 0 8px 20px rgb(43 26 94 / 0.12);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+/* Bordure violette quand on tape dans l'éditeur */
+.editeur:focus-within {
+  border-color: #6a2fc0;
+  box-shadow: 0 0 0 3px rgb(106 47 192 / 0.25);
+}
+
+/* ============== Barre du haut ============== */
+.barre {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 2.6rem;
+  padding: 0 0.75rem 0 1rem;
+  background: #1f1938;
+  border-bottom: 1px solid rgb(255 255 255 / 0.06);
+}
+
+.pastilles {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.pastilles span {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.15);
+}
+
+.pastilles span:first-child {
+  background: #e5484d;
+}
+
+.pastilles span:nth-child(2) {
+  background: #f9b208;
+}
+
+.pastilles span:last-child {
+  background: #1fa971;
+}
+
+.langage {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9d6bf0;
+}
+
+.mode {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgb(241 236 255 / 0.45);
+}
+
+.btn-copier {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.9rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  color: #f1ecff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.btn-copier:hover {
+  background: #6a2fc0;
+}
+
+.btn-copier mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+/* ============== Zone CodeMirror ============== */
+.zone {
+  min-height: 12rem;
+}
+
+/* Styles internes de CodeMirror (::ng-deep car l'éditeur est créé hors du template). */
+.zone ::ng-deep .cm-editor {
+  min-height: 12rem;
+  max-height: 28rem;
+  font-size: 0.875rem;
+}
+
+.zone ::ng-deep .cm-editor.cm-focused {
+  outline: none;
+}
+
+.zone ::ng-deep .cm-scroller {
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  line-height: 1.6;
+}
+
+/* En lecture seule, la hauteur s'adapte au code. */
+.editeur-lecture .zone,
+.editeur-lecture .zone ::ng-deep .cm-editor {
+  min-height: 0;
+}

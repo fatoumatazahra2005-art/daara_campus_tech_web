@@ -1,0 +1,174 @@
+<!-- ============== En-tête ============== -->
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Modération du forum</h2>
+    <p class="text-dara-text-secondary mt-1">Traitez les signalements, consultez le forum et gérez les messages masqués.</p>
+  </div>
+
+  @if (onglet() !== 'FORUM') {
+    <label class="recherche">
+      <mat-icon>search</mat-icon>
+      <input type="search"
+             [placeholder]="onglet() === 'SIGNALEMENTS' ? 'Motif, message ou signaleur…' : 'Contenu du message…'"
+             [ngModel]="recherche()" (ngModelChange)="surRecherche($event)" />
+    </label>
+  }
+</div>
+
+<!-- ============== Onglets ============== -->
+<nav class="onglets-principaux">
+  <button type="button" [class.actif]="onglet() === 'SIGNALEMENTS'" (click)="choisirOnglet('SIGNALEMENTS')">
+    <mat-icon>flag</mat-icon> Signalements
+    @if (aTraiter() > 0) { <span class="pastille">{{ aTraiter() }}</span> }
+  </button>
+  <button type="button" [class.actif]="onglet() === 'FORUM'" (click)="choisirOnglet('FORUM')">
+    <mat-icon>forum</mat-icon> Forum
+  </button>
+  <button type="button" [class.actif]="onglet() === 'MASQUES'" (click)="choisirOnglet('MASQUES')">
+    <mat-icon>visibility_off</mat-icon> Messages masqués
+  </button>
+</nav>
+
+@if (onglet() === 'FORUM') {
+  <!-- ============== Forum (vue admin) ============== -->
+  <app-forum-admin />
+
+} @else {
+
+  @if (onglet() === 'SIGNALEMENTS') {
+    <div class="sous-filtres">
+      @for (f of filtres; track f.valeur) {
+        <button type="button" class="puce" [class.puce-active]="filtreTraite() === f.valeur" (click)="choisirFiltre(f.valeur)">
+          {{ f.libelle }}
+        </button>
+      }
+    </div>
+  }
+
+  <!-- ============== Contenu ============== -->
+  @if (chargement() && (onglet() === 'SIGNALEMENTS' ? signalements().length === 0 : masques().length === 0)) {
+    <div class="space-y-3">
+      @for (i of [1, 2, 3]; track i) { <div class="h-36 rounded-3xl bg-white border border-dara-border animate-pulse"></div> }
+    </div>
+
+  } @else if (erreur()) {
+    <div class="dc-carte dc-vide">
+      <mat-icon class="text-dara-error">cloud_off</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+      <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger(page())">Réessayer</button>
+    </div>
+
+  } @else if (onglet() === 'SIGNALEMENTS') {
+    <!-- ====== Signalements ====== -->
+    @for (s of signalements(); track s.id) {
+      <article class="dc-carte carte" [class.carte-traitee]="s.traite" [class.opacity-60]="chargement()">
+        <header class="carte-entete">
+          <span class="flex items-center gap-2 min-w-0">
+            <mat-icon class="drapeau">flag</mat-icon>
+            <span class="truncate">
+              Signalé par <strong>{{ nomPersonne(s.utilisateur) }}</strong>
+              @if (s.date_signalement) { · {{ s.date_signalement | date: 'dd/MM/yyyy HH:mm' }} }
+            </span>
+          </span>
+          @if (s.traite) {
+            <span class="dc-badge" style="background:#E6F7F0;color:#157A52"><mat-icon>check_circle</mat-icon> Traité</span>
+          } @else {
+            <span class="dc-badge" style="background:#FFF6E0;color:#9A6400"><mat-icon>hourglass_top</mat-icon> À traiter</span>
+          }
+        </header>
+
+        <p class="motif"><span>Motif :</span> {{ s.motif || 'Non précisé' }}</p>
+
+        @if (s.message; as m) {
+          <blockquote class="message" [class.message-masque]="m.est_masque">
+            <p class="message-contenu">{{ m.contenu }}</p>
+            <footer>
+              <strong>{{ nomPersonne(m.auteur) }}</strong>
+              @if (m.sujet) { · dans « {{ m.sujet.titre }} » }
+              @if (m.date_envoi) { · {{ m.date_envoi | date: 'dd/MM/yyyy HH:mm' }} }
+              @if (m.est_masque) { <span class="puce-masque"><mat-icon>visibility_off</mat-icon> Masqué</span> }
+            </footer>
+          </blockquote>
+        } @else {
+          <p class="text-sm text-dara-text-muted mt-2">Le message n'existe plus.</p>
+        }
+
+        @if (!s.traite) {
+          <div class="actions">
+            <button type="button" class="dc-btn dc-btn-fantome" (click)="action.set({ type: 'ignorer', signalement: s })">
+              <mat-icon>done</mat-icon> Ignorer
+            </button>
+            @if (s.message && !s.message.est_masque) {
+              <button type="button" class="dc-btn btn-masquer" (click)="action.set({ type: 'masquer', signalement: s })">
+                <mat-icon>visibility_off</mat-icon> Masquer le message
+              </button>
+            }
+          </div>
+        }
+      </article>
+    } @empty {
+      <div class="dc-carte dc-vide">
+        <mat-icon class="text-dara-success">verified_user</mat-icon>
+        <p class="font-semibold text-dara-text mt-3">
+          {{ filtreTraite() === 'A_TRAITER' ? 'Aucun signalement à traiter.' : 'Aucun signalement.' }}
+        </p>
+        @if (filtreTraite() === 'A_TRAITER') {
+          <p class="text-sm text-dara-text-secondary">Le forum est calme.</p>
+        }
+      </div>
+    }
+
+  } @else {
+    <!-- ====== Messages masqués ====== -->
+    @for (m of masques(); track m.id) {
+      <article class="dc-carte carte" [class.opacity-60]="chargement()">
+        <blockquote class="message message-masque">
+          <p class="message-contenu">{{ m.contenu }}</p>
+          <footer>
+            <strong>{{ nomPersonne(m.auteur) }}</strong>
+            @if (m.sujet) { · dans « {{ m.sujet.titre }} » }
+          </footer>
+        </blockquote>
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
+          <span class="text-sm text-dara-text-secondary">
+            <mat-icon class="icone-ligne">visibility_off</mat-icon>
+            Masqué
+            @if (m.date_masquage) { le {{ m.date_masquage | date: 'dd/MM/yyyy HH:mm' }} }
+            @if (masquePar(m)) { par {{ masquePar(m) }} }
+          </span>
+          <button type="button" class="dc-btn dc-btn-secondaire !h-9" (click)="action.set({ type: 'retablir', message: m })">
+            <mat-icon>visibility</mat-icon> Rétablir
+          </button>
+        </div>
+      </article>
+    } @empty {
+      <div class="dc-carte dc-vide">
+        <mat-icon class="text-dara-primary">visibility</mat-icon>
+        <p class="font-semibold text-dara-text mt-3">Aucun message masqué.</p>
+      </div>
+    }
+  }
+
+  <!-- ============== Pagination ============== -->
+  @if (dernierePage() > 1 && !erreur()) {
+    <div class="pagination">
+      <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === 1" (click)="allerPage(page() - 1)">Précédent</button>
+      <span class="text-sm text-dara-text-secondary">Page {{ page() }} / {{ dernierePage() }} · {{ total() }} élément(s)</span>
+      <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === dernierePage()" (click)="allerPage(page() + 1)">Suivant</button>
+    </div>
+  }
+}
+
+<!-- ============== Confirmation (signalements et messages masqués) ============== -->
+@if (action(); as a) {
+  <app-confirmation
+    [titre]="titreAction(a)"
+    [message]="messageAction(a)"
+    [icone]="a.type === 'masquer' ? 'visibility_off' : (a.type === 'ignorer' ? 'done' : 'visibility')"
+    [libelleConfirmer]="a.type === 'masquer' ? 'Masquer' : (a.type === 'ignorer' ? 'Ignorer' : 'Rétablir')"
+    [danger]="a.type === 'masquer'"
+    [enCours]="actionEnCours()"
+    (confirmer)="confirmer()"
+    (annuler)="action.set(null)"
+  />
+}

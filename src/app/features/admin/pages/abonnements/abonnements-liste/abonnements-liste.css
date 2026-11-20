@@ -1,0 +1,49 @@
+:host { display: block; }
+
+.recherche {
+  display: flex; align-items: center; gap: 0.45rem; height: 2.5rem; padding: 0 1rem;
+  border-radius: 999px; border: 1px solid #e6daf8; background: #fff; color: #9b8bc4;
+}
+.recherche:focus-within { border-color: #6a2fc0; box-shadow: 0 0 0 3px rgb(106 47 192 / 0.15); }
+.recherche input { width: 15rem; border: none; outline: none; background: transparent; color: #2b1a5e; }
+
+.onglets { display: flex; gap: 0.4rem; overflow-x: auto; margin-bottom: 1.25rem; padding-bottom: 0.25rem; }
+.onglet {
+  display: inline-flex; align-items: center; gap: 0.4rem; height: 2.5rem; padding: 0 1rem;
+  border-radius: 999px; background: #ede4fb; color: #5b4d86; font-weight: 600; font-size: 0.88rem; white-space: nowrap;
+}
+.onglet:hover { background: #e0d2f7; }
+.onglet-actif, .onglet-actif:hover { background: #2b1a5e; color: #fff; }
+.compteur {
+  min-width: 1.4rem; height: 1.4rem; padding: 0 0.35rem; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: rgb(255 255 255 / 0.2); font-size: 0.72rem; font-weight: 800;
+}
+
+.tableau { width: 100%; border-collapse: collapse; }
+.tableau th {
+  padding: 0.85rem 1.25rem; text-align: left; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+  text-transform: uppercase; color: #9b8bc4; background: #fbf8ff; border-bottom: 1px solid #e6daf8;
+}
+.tableau td { padding: 0.8rem 1.25rem; border-bottom: 1px solid #f1eafb; font-size: 0.9rem; vertical-align: middle; }
+.tableau tbody tr:hover { background: #fbf8ff; }
+.tableau tbody tr:last-child td { border-bottom: none; }
+
+.avatar { width: 2.4rem; height: 2.4rem; font-size: 0.82rem; }
+.nom { display: block; font-weight: 700; color: #2b1a5e; }
+.email { display: block; font-size: 0.8rem; color: #9b8bc4; }
+
+.btn-voir {
+  display: inline-flex; align-items: center; gap: 0.1rem; height: 2.1rem; padding: 0 0.4rem 0 0.9rem;
+  border-radius: 999px; background: #f7f2fe; color: #6a2fc0; font-size: 0.82rem; font-weight: 700;
+}
+.btn-voir:hover { background: #ede4fb; }
+.btn-voir mat-icon { width: 18px; height: 18px; font-size: 18px; }
+
+.pied { display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1.25rem; border-top: 1px solid #f1eafb; }
+.page {
+  min-width: 2.2rem; height: 2.2rem; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px; font-weight: 700; font-size: 0.85rem; color: #5b4d86;
+}
+.page:hover:not(:disabled) { background: #f7f2fe; }
+.page-active, .page-active:hover { background: #6a2fc0 !important; color: #fff; }
+.page:disabled { opacity: 0.35; cursor: not-allowed; }

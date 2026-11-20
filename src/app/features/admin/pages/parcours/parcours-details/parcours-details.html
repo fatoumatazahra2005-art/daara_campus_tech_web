@@ -1,0 +1,326 @@
+<a routerLink="/admin/parcours" class="lien-retour"><mat-icon>arrow_back</mat-icon> Tous les parcours</a>
+
+@if (chargement() && !parcours()) {
+  <div class="space-y-4">
+    <div class="h-52 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+    <div class="h-72 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+  </div>
+
+} @else if (erreur() && !parcours()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+    <a routerLink="/admin/parcours" class="dc-btn dc-btn-primaire mt-5">Retour</a>
+  </div>
+
+} @else if (parcours(); as p) {
+  @let s = statut();
+
+  <!-- ============== En-tête ============== -->
+  <section class="dc-carte entete">
+    <div class="entete-image">
+      @if (p.image) { <img [src]="p.image" [alt]="p.titre" /> } @else { <mat-icon>route</mat-icon> }
+    </div>
+
+    <div class="entete-infos">
+      @if (s && statuts[s]; as a) {
+        <span class="dc-badge" [style.background]="a.fond" [style.color]="a.couleur"><mat-icon>{{ a.icone }}</mat-icon> {{ a.libelle }}</span>
+      }
+      <h2 class="text-2xl font-extrabold text-dara-text mt-2">{{ p.titre }}</h2>
+      <p class="description">{{ p.description || 'Aucune description.' }}</p>
+
+      <div class="compteurs">
+        <span><mat-icon>menu_book</mat-icon> {{ cours().length }} cours</span>
+        <span>
+          <mat-icon>construction</mat-icon> {{ projetsActifs().length }} projet(s) actif(s)
+          @if (projets().length > projetsActifs().length) {
+            <span class="text-dara-text-hint">· {{ projets().length - projetsActifs().length }} inactif(s)</span>
+          }
+        </span>
+        <span><mat-icon>group</mat-icon> {{ inscrits() }} inscrit(s)</span>
+      </div>
+
+      <div class="actions">
+        @if (!lectureSeule()) {
+          <button type="button" class="dc-btn dc-btn-fantome" (click)="edition.set(true)"><mat-icon>edit</mat-icon> Modifier</button>
+        }
+        @if (s === 'BROUILLON') {
+          <button type="button" class="dc-btn dc-btn-primaire" [disabled]="!publiable()" (click)="action.set('publier')"
+                  [attr.title]="publiable() ? null : 'Complétez la liste de contrôle pour publier'">
+            <mat-icon>publish</mat-icon> Publier
+          </button>
+          @if (inscrits() === 0) {
+            <button type="button" class="dc-btn dc-btn-danger" (click)="action.set('supprimer')"><mat-icon>delete</mat-icon> Supprimer</button>
+          }
+        }
+        @if (s === 'PUBLIE') {
+          <button type="button" class="dc-btn dc-btn-danger" (click)="action.set('archiver')"><mat-icon>inventory_2</mat-icon> Archiver</button>
+        }
+      </div>
+    </div>
+  </section>
+
+  @if (lectureSeule()) {
+    <div class="dc-alerte dc-alerte-info mt-4">
+      <mat-icon>inventory_2</mat-icon>
+      <span>Ce parcours est archivé : il n'est plus proposé et ne peut plus être modifié.</span>
+    </div>
+  }
+
+  <div class="grille">
+    <!-- ============== Cours ============== -->
+    <section class="dc-carte">
+      <header class="section-entete">
+        <div>
+          <h3>Cours du parcours</h3>
+          <p>Glissez les cours pour changer leur ordre.</p>
+        </div>
+        @if (!lectureSeule()) {
+          <button type="button" class="dc-btn dc-btn-secondaire !h-9" [disabled]="occupe()" (click)="ouvrirAjout()">
+            <mat-icon>add</mat-icon> Ajouter des cours
+          </button>
+        }
+      </header>
+
+      @if (cours().length === 0) {
+        <div class="dc-vide !py-10">
+          <mat-icon class="text-dara-primary">playlist_add</mat-icon>
+          <p class="font-semibold text-dara-text mt-2">Aucun cours dans ce parcours.</p>
+          <p class="text-sm text-dara-text-secondary">Ajoutez au moins {{ minCours }} cours publiés.</p>
+        </div>
+      } @else {
+        <ol class="liste-cours" cdkDropList [cdkDropListDisabled]="lectureSeule() || occupe()"
+            (cdkDropListDropped)="deposer($event)" [class.occupe]="occupe()">
+          @for (c of cours(); track c.id; let i = $index) {
+            <li class="ligne" cdkDrag [class.ligne-alerte]="c.statut !== 'PUBLIE'">
+              <div class="ligne-placeholder" *cdkDragPlaceholder></div>
+
+              <span class="poignee" cdkDragHandle [class.invisible]="lectureSeule()" aria-label="Déplacer">
+                <mat-icon>drag_indicator</mat-icon>
+              </span>
+              <span class="numero">{{ i + 1 }}</span>
+
+              <span class="vignette">
+                @if (c.image_couverture) { <img [src]="c.image_couverture" alt="" /> } @else { <mat-icon>menu_book</mat-icon> }
+              </span>
+
+              <a class="flex-1 min-w-0 lien-cours"
+                 [routerLink]="['/admin/validation-cours', c.id]"
+                 [queryParams]="{ depuis: 'parcours', parcours: p.id }">
+                <span class="ligne-titre">{{ c.titre }}</span>
+                <span class="ligne-meta">
+                  {{ c.technologie?.nom ?? '' }}
+                  @if (c.niveau) { · {{ libelleNiveau(c.niveau) }} }
+                  @if (c.statut !== 'PUBLIE') {
+                    <span class="non-publie"><mat-icon>warning</mat-icon> Non publié</span>
+                  }
+                </span>
+              </a>
+
+              <a class="btn-icone" [routerLink]="['/admin/validation-cours', c.id]"
+                 [queryParams]="{ depuis: 'parcours', parcours: p.id }" aria-label="Voir le contenu du cours" title="Voir le contenu">
+                <mat-icon>visibility</mat-icon>
+              </a>
+
+              <button type="button" class="puce-obligatoire" [class.facultatif]="!c.obligatoire"
+                      [disabled]="lectureSeule() || occupe()" (click)="basculerObligatoire(c)"
+                      [attr.title]="'Cliquer pour le rendre ' + (c.obligatoire ? 'facultatif' : 'obligatoire')">
+                {{ c.obligatoire ? 'Obligatoire' : 'Facultatif' }}
+              </button>
+
+              @if (!lectureSeule()) {
+                <button type="button" class="btn-icone btn-retirer" [disabled]="occupe()"
+                        (click)="action.set({ retirer: c })" aria-label="Retirer du parcours">
+                  <mat-icon>close</mat-icon>
+                </button>
+              }
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+    <!-- ============== Colonne de droite ============== -->
+    <div class="space-y-5">
+      @if (s === 'BROUILLON') {
+        <section class="dc-carte p-5">
+          <h3 class="titre-bloc">Prêt à publier ?</h3>
+          <ul class="controles">
+            @for (c of controles(); track c.texte) {
+              <li [class.ok]="c.ok"><mat-icon>{{ c.ok ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon> {{ c.texte }}</li>
+            }
+          </ul>
+        </section>
+      }
+
+      <!-- Projets finaux -->
+      <section class="dc-carte p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="titre-bloc !mb-0">Projet final</h3>
+          @if (!lectureSeule() && projets().length > 0) {
+            <button type="button" class="btn-icone" (click)="projetEdition.set('nouveau')"
+                    aria-label="Ajouter un projet" title="Ajouter un projet">
+              <mat-icon>add</mat-icon>
+            </button>
+          }
+        </div>
+
+        @if (projets().length > 0 && !lectureSeule()) {
+          <p class="legende-projet">
+            <mat-icon>toggle_on</mat-icon>
+            Un projet inactif n'est plus attribué ni exigé ; ses rendus sont conservés.
+            @if (s === 'PUBLIE') { Un parcours publié garde au moins un projet actif. }
+          </p>
+        }
+
+        @for (pr of projets(); track pr.id) {
+          @let inactif = pr.actif === false;
+
+          <div class="projet" [class.projet-inactif]="inactif">
+            <mat-icon>construction</mat-icon>
+            <div class="flex-1 min-w-0">
+              <p class="font-bold text-dara-text flex items-center gap-2 flex-wrap">
+                {{ pr.titre }}
+                @if (inactif) { <span class="badge-inactif">Inactif</span> }
+              </p>
+              <p class="text-sm text-dara-text-secondary line-clamp-2">{{ pr.consigne }}</p>
+              <div class="projet-meta">
+                <span><mat-icon>schedule</mat-icon> {{ pr.delai_jours }} j</span>
+                <span><mat-icon>grade</mat-icon> {{ pr.note_minimale }}/20 min.</span>
+                <span><mat-icon>assignment_turned_in</mat-icon> {{ pr.rendus_count ?? 0 }} rendu(s)</span>
+              </div>
+            </div>
+
+            @if (!lectureSeule()) {
+              <div class="flex flex-col items-center gap-1">
+                <!-- Activer / désactiver (règle 29) -->
+                <button
+                  type="button"
+                  class="interrupteur"
+                  [class.interrupteur-actif]="!inactif"
+                  [disabled]="enBasculeProjet(pr)"
+                  [title]="inactif ? 'Activer le projet' : 'Désactiver le projet'"
+                  [attr.aria-label]="inactif ? 'Activer le projet' : 'Désactiver le projet'"
+                  (click)="basculerActifProjet(pr)"
+                >
+                  <span class="interrupteur-bouton"></span>
+                </button>
+
+                <button type="button" class="btn-icone" (click)="projetEdition.set(pr)" aria-label="Modifier le projet" title="Modifier">
+                  <mat-icon>edit</mat-icon>
+                </button>
+
+                <!-- Suppression réelle seulement pour un projet jamais attribué ; sinon on le désactive. -->
+                @if (!pr.rendus_count) {
+                  <button type="button" class="btn-icone btn-retirer" (click)="action.set({ supprimerProjet: pr })"
+                          aria-label="Supprimer le projet" title="Supprimer">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        } @empty {
+          <div class="projet-vide">
+            <p class="text-sm text-dara-text-secondary">Aucun projet final. Il en faut au moins un actif pour publier le parcours.</p>
+            @if (!lectureSeule()) {
+              <button type="button" class="dc-btn dc-btn-secondaire !h-9 mt-3" (click)="projetEdition.set('nouveau')">
+                <mat-icon>add</mat-icon> Ajouter le projet final
+              </button>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  </div>
+
+  <!-- ============== Fenêtre : ajouter des cours ============== -->
+  @if (ajout()) {
+    <div class="fond" (click)="ajout.set(false)">
+      <div class="fenetre" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <header class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-dara-text">Ajouter des cours</h3>
+            <p class="text-sm text-dara-text-secondary">Seuls les cours publiés sont proposés. Ils seront ajoutés à la fin.</p>
+          </div>
+          <button type="button" class="btn-icone" (click)="ajout.set(false)" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+        </header>
+
+        <label class="recherche-catalogue">
+          <mat-icon>search</mat-icon>
+          <input type="search" placeholder="Rechercher un cours publié…" [ngModel]="rechercheCatalogue()"
+                 (ngModelChange)="surRechercheCatalogue($event)" />
+        </label>
+
+        <div class="catalogue">
+          @if (chargementCatalogue()) {
+            @for (i of [1, 2, 3, 4]; track i) { <div class="h-14 rounded-2xl bg-dara-bg animate-pulse mb-2"></div> }
+          } @else {
+            @for (c of catalogue(); track c.id) {
+              @let deja = dejaDansParcours().has(c.id);
+              <div class="ligne-choix">
+                <button type="button" class="choix" [class.choix-actif]="selection().has(c.id)" [disabled]="deja"
+                        (click)="basculerSelection(c.id)">
+                  <mat-icon class="case">{{ deja ? 'check' : (selection().has(c.id) ? 'check_box' : 'check_box_outline_blank') }}</mat-icon>
+                  <span class="flex-1 min-w-0 text-left">
+                    <span class="ligne-titre">{{ c.titre }}</span>
+                    <span class="ligne-meta">
+                      {{ c.technologie?.nom ?? '' }} @if (auteurCours(c)) { · {{ auteurCours(c) }} }
+                      @if (deja) { · déjà dans le parcours }
+                    </span>
+                  </span>
+                </button>
+                <a class="btn-icone" [routerLink]="['/admin/validation-cours', c.id]"
+                   [queryParams]="{ depuis: 'parcours', parcours: p.id }" target="_blank"
+                   aria-label="Aperçu du cours" title="Voir le contenu (nouvel onglet)">
+                  <mat-icon>open_in_new</mat-icon>
+                </a>
+              </div>
+            } @empty {
+              <p class="text-sm text-dara-text-secondary text-center py-8">Aucun cours publié trouvé.</p>
+            }
+          }
+        </div>
+
+        <footer class="flex items-center justify-between gap-3 mt-5">
+          <span class="text-sm text-dara-text-secondary">{{ selection().size }} sélectionné(s)</span>
+          <div class="flex gap-3">
+            <button type="button" class="dc-btn dc-btn-fantome" (click)="ajout.set(false)">Annuler</button>
+            <button type="button" class="dc-btn dc-btn-primaire" [disabled]="selection().size === 0 || occupe()" (click)="confirmerAjout()">
+              <mat-icon>add</mat-icon> {{ occupe() ? 'Ajout…' : 'Ajouter' }}
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- ============== Modifier les informations ============== -->
+  @if (edition()) {
+    <app-parcours-formulaire [parcours]="p" (enregistre)="apresEdition($event)" (ferme)="edition.set(false)" />
+  }
+
+  <!-- ============== Projet final (fenêtre) ============== -->
+  @if (projetEdition(); as cible) {
+    <app-projet-formulaire
+      [parcoursId]="p.id"
+      [projet]="cible === 'nouveau' ? null : cible"
+      (enregistre)="apresProjet()"
+      (ferme)="projetEdition.set(null)"
+    />
+  }
+
+  <!-- ============== Confirmation ============== -->
+  @if (action(); as a) {
+    <app-confirmation
+      [titre]="titreAction(a)"
+      [message]="messageAction(a)"
+      [icone]="iconeAction(a)"
+      [libelleConfirmer]="libelleAction(a)"
+      [danger]="a !== 'publier'"
+      [enCours]="actionEnCours()"
+      (confirmer)="confirmerAction()"
+      (annuler)="action.set(null)"
+    />
+  }
+}

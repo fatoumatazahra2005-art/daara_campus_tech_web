@@ -1,0 +1,78 @@
+:host { display: block; }
+
+.recherche {
+  display: flex; align-items: center; gap: 0.45rem; height: 2.5rem; padding: 0 1rem;
+  border-radius: 999px; border: 1px solid #e6daf8; background: #fff; color: #9b8bc4;
+}
+.recherche:focus-within { border-color: #6a2fc0; box-shadow: 0 0 0 3px rgb(106 47 192 / 0.15); }
+.recherche input { width: 15rem; border: none; outline: none; background: transparent; color: #2b1a5e; }
+
+.onglets { display: flex; gap: 0.4rem; overflow-x: auto; margin-bottom: 1.25rem; padding-bottom: 0.25rem; }
+.onglet {
+  display: inline-flex; align-items: center; gap: 0.35rem; height: 2.5rem; padding: 0 0.95rem;
+  border-radius: 999px; background: #ede4fb; color: #5b4d86; font-weight: 600; font-size: 0.86rem; white-space: nowrap;
+}
+.onglet mat-icon { width: 18px; height: 18px; font-size: 18px; }
+.onglet:hover { background: #e0d2f7; }
+.onglet-actif, .onglet-actif:hover { background: #2b1a5e; color: #fff; }
+.onglet-alerte.onglet-actif { background: #f7881f; }
+.compteur {
+  min-width: 1.35rem; height: 1.35rem; padding: 0 0.35rem; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: rgb(255 255 255 / 0.6); font-size: 0.72rem; font-weight: 800;
+}
+.onglet-actif .compteur { background: rgb(255 255 255 / 0.25); }
+
+.tableau { width: 100%; border-collapse: collapse; }
+.tableau th {
+  padding: 0.85rem 1.1rem; text-align: left; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+  text-transform: uppercase; color: #9b8bc4; background: #fbf8ff; border-bottom: 1px solid #e6daf8; white-space: nowrap;
+}
+.tableau td { padding: 0.8rem 1.1rem; border-bottom: 1px solid #f1eafb; font-size: 0.88rem; vertical-align: middle; }
+.tableau tbody tr:hover { background: #fbf8ff; }
+.tableau tbody tr:last-child td { border-bottom: none; }
+
+.lien-parcours { font-size: 0.78rem; font-weight: 700; color: #6a2fc0; }
+.lien-parcours:hover { text-decoration: underline; }
+.lien-github { display: inline-flex; vertical-align: middle; margin-left: 0.25rem; color: #6a2fc0; }
+.lien-github mat-icon { width: 16px; height: 16px; font-size: 16px; }
+.retard { color: #e5484d; font-weight: 700; }
+.note { display: block; margin-top: 0.2rem; font-size: 0.78rem; font-weight: 800; color: #2b1a5e; }
+
+.pied { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1.25rem; border-top: 1px solid #f1eafb; }
+
+/* ============== Fenêtre ============== */
+.fond {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  padding: 1rem; background: rgb(43 26 94 / 0.45);
+}
+.fenetre {
+  width: 100%; max-width: 34rem; max-height: calc(100vh - 2rem); display: flex; flex-direction: column;
+  padding: 1.5rem; border-radius: 24px; background: #fff; box-shadow: 0 24px 60px rgb(43 26 94 / 0.3);
+}
+.btn-icone {
+  width: 2.2rem; height: 2.2rem; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; color: #5b4d86;
+}
+.btn-icone:hover { background: #ede4fb; }
+
+.aide { display: flex; gap: 0.4rem; padding: 0.7rem 0.85rem; border-radius: 14px; background: #f7f2fe; color: #5b4d86; font-size: 0.8rem; margin-bottom: 0.85rem; }
+.aide mat-icon { width: 18px; height: 18px; font-size: 18px; color: #f9b208; flex-shrink: 0; }
+
+.liste-correcteurs { overflow-y: auto; max-height: 22rem; }
+.correcteur {
+  width: 100%; display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0.9rem; margin-bottom: 0.5rem;
+  border-radius: 16px; border: 2px solid #f1eafb; background: #fff;
+}
+.correcteur:hover { border-color: #c9b6f2; }
+.correcteur-actif { border-color: #6a2fc0; background: #f7f2fe; }
+.radio { color: #6a2fc0; flex-shrink: 0; }
+
+.etiquette { display: inline-flex; padding: 0.05rem 0.45rem; border-radius: 999px; background: #efedf4; color: #5b4d86; font-size: 0.66rem; font-weight: 800; margin-left: 0.25rem; vertical-align: middle; }
+.etiquette-reco { background: #f7881f; color: #fff; }
+.etiquette-auteur { background: #ede4fb; color: #6a2fc0; margin-left: 0; }
+.etiquette-specialite { background: #e6f7f0; color: #157a52; margin-left: 0; }
+
+.charge { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; min-width: 3.5rem; color: #157a52; }
+.charge strong { font-size: 1.1rem; line-height: 1; }
+.charge span { font-size: 0.66rem; font-weight: 700; }
+.charge-elevee { color: #c2410c; }

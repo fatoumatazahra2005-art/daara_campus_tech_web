@@ -1,0 +1,82 @@
+
+<div class="min-h-screen bg-slate-50 p-6">
+
+  <div class="mb-8">
+    <h1 class="text-2xl font-bold text-slate-800">
+      Mes brouillons
+    </h1>
+    <p class="mt-2 text-sm text-slate-500">
+      Retrouvez vos cours en cours de création et continuez votre travail.
+    </p>
+  </div>
+
+  @if (chargement()) {
+    <p class="text-slate-500">Chargement des brouillons...</p>
+  }
+
+  @if (messageErreur()) {
+    <div class="rounded-lg bg-red-50 p-4 text-red-600">
+      {{ messageErreur() }}
+    </div>
+  }
+
+  @if (!chargement() && brouillons().length === 0 && !messageErreur()) {
+    <div class="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+      <h2 class="font-semibold text-slate-700">
+        Aucun brouillon pour le moment
+      </h2>
+      <p class="mt-2 text-sm text-slate-500">
+        Les cours que vous commencez à créer apparaîtront ici.
+      </p>
+    </div>
+  }
+
+  <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+
+    @for (cours of brouillons(); track cours.id) {
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+
+        <div class="mb-3 flex items-center justify-between">
+          <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-700">
+            Brouillon
+          </span>
+
+          <span class="text-xs text-slate-400">
+            #{{ cours.id }}
+          </span>
+        </div>
+
+        <h2 class="text-lg font-bold text-slate-800">
+          {{ cours.titre }}
+        </h2>
+
+        <p class="mt-2 text-sm text-slate-500">
+          {{ cours.description }}
+        </p>
+
+        <div class="mt-4 space-y-2 text-sm text-slate-600">
+          <p>
+            Technologie : {{ cours.technologie?.nom ?? 'Non définie' }}
+          </p>
+
+          <p>
+            Niveau : {{ cours.niveau }}
+          </p>
+
+          <p>
+            Date de création : {{ cours.date_creation }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="reprendreCours(cours.id)"
+          class="mt-5 w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700">
+          Reprendre la création
+        </button>
+
+      </div>
+    }
+
+  </div>
+</div>

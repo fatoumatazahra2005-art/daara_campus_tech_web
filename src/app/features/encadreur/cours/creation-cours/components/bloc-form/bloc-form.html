@@ -1,0 +1,116 @@
+<div class="formulaire">
+
+  <!-- ============== En-tête ============== -->
+  <div class="flex items-center justify-between gap-3">
+    <p class="titre">
+      <mat-icon>{{ estModification ? 'edit' : 'add_circle' }}</mat-icon>
+      {{ estModification ? 'Modifier le contenu' : 'Nouveau contenu' }}
+    </p>
+    <button type="button" class="btn-fermer" title="Fermer" (click)="annuler.emit()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- ============== Choix du type ============== -->
+  <div class="types" role="radiogroup" aria-label="Type de contenu">
+    @for (type of types; track type.valeur) {
+      <button
+        type="button"
+        role="radio"
+        class="type"
+        [class.type-actif]="formulaireBloc.type_bloc === type.valeur"
+        [class.type-verrouille]="estModification && formulaireBloc.type_bloc !== type.valeur"
+        [attr.aria-checked]="formulaireBloc.type_bloc === type.valeur"
+        [disabled]="estModification && formulaireBloc.type_bloc !== type.valeur"
+        (click)="choisirType(type.valeur)"
+      >
+        <mat-icon>{{ type.icone }}</mat-icon>
+        <span>
+          <span class="type-libelle">{{ type.libelle }}</span>
+          <span class="type-description">{{ type.description }}</span>
+        </span>
+      </button>
+    }
+  </div>
+
+  @if (estModification) {
+    <p class="note">
+      <mat-icon>info</mat-icon>
+      Le type d'un contenu ne peut pas être changé : supprimez-le et créez-en un nouveau si besoin.
+    </p>
+  }
+
+  <!-- ============== Champs selon le type ============== -->
+  @switch (formulaireBloc.type_bloc) {
+
+    @case ('TEXTE') {
+      <div>
+        <span class="libelle">Contenu pédagogique *</span>
+        <app-editeur-riche
+          [contenu]="formulaireBloc.contenu"
+          (contenuChange)="formulaireBloc.contenu = $event"
+        />
+      </div>
+    }
+
+    @case ('IMAGE') {
+      <div class="grid gap-4">
+        <label class="block">
+          <span class="libelle">Adresse (URL) de l'image *</span>
+          <input type="url" [(ngModel)]="formulaireBloc.url_image" placeholder="https://exemple.com/image.png" class="champ" />
+        </label>
+
+        <label class="block">
+          <span class="libelle">Texte alternatif</span>
+          <input type="text" [(ngModel)]="formulaireBloc.alt" maxlength="255"
+                 placeholder="Décrivez l'image pour les personnes qui ne peuvent pas la voir" class="champ" />
+        </label>
+
+        @if (formulaireBloc.url_image.trim()) {
+          <div class="apercu">
+            <span class="libelle">Aperçu</span>
+            <img [src]="formulaireBloc.url_image" [alt]="formulaireBloc.alt || 'Aperçu de l’image'" />
+          </div>
+        }
+      </div>
+    }
+
+    @case ('CODE') {
+      <div class="grid gap-4">
+        <label class="block sm:max-w-xs">
+          <span class="libelle">Langage *</span>
+          <select [(ngModel)]="formulaireBloc.langage" class="champ">
+            @for (l of langages; track l.valeur) {
+              <option [value]="l.valeur">{{ l.libelle }}</option>
+            }
+          </select>
+        </label>
+
+        <div>
+          <span class="libelle">Code ou commandes *</span>
+          <app-editeur-code
+            [code]="formulaireBloc.code"
+            [langage]="formulaireBloc.langage"
+            [lectureSeule]="false"
+            (codeChange)="formulaireBloc.code = $event"
+          />
+          <p class="aide">L'apprenant pourra copier ce code et le tester dans son propre environnement.</p>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- ============== Boutons ============== -->
+  <div class="flex justify-end gap-3 pt-2">
+    <button type="button" class="btn-secondaire" (click)="annuler.emit()">Annuler</button>
+    <button type="button" class="btn-primaire" [disabled]="enregistrementBloc" (click)="valider()">
+      @if (enregistrementBloc) {
+        <span class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white animate-spin"></span>
+        Enregistrement...
+      } @else {
+        <mat-icon>check</mat-icon>
+        {{ estModification ? 'Enregistrer les modifications' : 'Ajouter le contenu' }}
+      }
+    </button>
+  </div>
+</div>

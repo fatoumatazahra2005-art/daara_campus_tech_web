@@ -1,0 +1,159 @@
+:host {
+  display: block;
+}
+
+/* Étiquette « Administration » sous le logo */
+.etiquette-admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-top: 0.15rem;
+  padding: 0.05rem 0.5rem 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: #f7881f;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.etiquette-admin mat-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+}
+
+/* Titres de sections du menu */
+.section-titre {
+  margin: 0.75rem 0 0.4rem 1rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.45);
+}
+
+/* Lien actif */
+.lien {
+  position: relative;
+}
+
+.lien-actif {
+  background: #ffffff;
+  color: #2b1a5e;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.18);
+}
+
+.lien-actif:hover {
+  background: #ffffff;
+  color: #2b1a5e;
+}
+
+.lien-actif mat-icon {
+  color: #f7881f;
+}
+
+.lien-actif::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 10px;
+  bottom: 10px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: #f7881f;
+}
+
+/* Avatar orange pour distinguer l'administrateur */
+.avatar-admin {
+  width: 2.25rem;
+  height: 2.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgb(247 136 31 / 0.15);
+  color: #c2410c;
+  font-weight: 800;
+}
+
+
+/* ============== Barre latérale repliable (grand écran) ============== */
+
+.barre {
+  transition: transform 0.2s, width 0.2s;
+}
+
+/* Bouton rond ‹ / › sur le bord de la barre : grand écran seulement */
+.bouton-repli {
+  display: none;
+}
+
+/* Petit trait entre les sections, visible seulement en mode replié */
+.separateur-replie {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .bouton-repli {
+    position: absolute;
+    top: 1.75rem;
+    right: -0.85rem;
+    z-index: 50;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: #2a1a6e;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    transition: transform 0.15s;
+  }
+  .bouton-repli:hover {
+    transform: scale(1.1);
+  }
+  .bouton-repli mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  /* --- Mode replié --- */
+  aside.barre-repliee {
+    width: 5rem;
+  }
+
+  .barre-repliee .masque-replie {
+    display: none;
+  }
+
+  .barre-repliee .logo {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .barre-repliee nav {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .barre-repliee .separateur-replie {
+    display: block;
+    height: 1px;
+    margin: 0.6rem 0.5rem;
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .barre-repliee .lien {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+}

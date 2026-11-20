@@ -1,0 +1,146 @@
+<p class="text-dara-text-secondary mb-6">Vos informations personnelles, votre adresse e-mail et votre mot de passe.</p>
+
+@if (chargement()) {
+  <div class="grille">
+    @for (i of [1, 2, 3]; track i) {
+      <div class="h-64 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+    }
+  </div>
+
+} @else if (erreurChargement()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">Impossible de charger votre profil.</p>
+    <p class="text-sm text-dara-text-secondary mt-1">{{ erreurChargement() }}</p>
+    <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger()">Réessayer</button>
+  </div>
+
+} @else if (profil(); as p) {
+  <!-- ============== Carte d'identité ============== -->
+  <section class="dc-carte identite">
+    <div class="avatar">{{ initiales() }}</div>
+    <div class="min-w-0">
+      <p class="text-xl font-extrabold text-dara-text">{{ p.prenom }} {{ p.nom }}</p>
+      <p class="text-dara-text-secondary">{{ p.email }}</p>
+      <div class="flex flex-wrap items-center gap-2 mt-2">
+        <span class="role">{{ libelleRole() }}</span>
+        @if (estEncadreur() && p.specialite) {
+          <span class="specialite"><mat-icon>workspace_premium</mat-icon> {{ p.specialite }}</span>
+        }
+        @if (p.membre_depuis) {
+          <span class="text-sm text-dara-text-secondary">Membre depuis le {{ p.membre_depuis | date: 'dd/MM/yyyy' }}</span>
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="grille">
+    <!-- ============== Informations ============== -->
+    <form class="dc-carte bloc" (ngSubmit)="enregistrerInfos()">
+      <h3><mat-icon>badge</mat-icon> Informations</h3>
+
+      <div class="deux-colonnes">
+        <label class="champ">
+          <span>Prénom</span>
+          <input name="prenom" [(ngModel)]="infos.prenom" maxlength="100" required />
+        </label>
+        <label class="champ">
+          <span>Nom</span>
+          <input name="nom" [(ngModel)]="infos.nom" maxlength="100" required />
+        </label>
+      </div>
+
+      <label class="champ">
+        <span>Téléphone</span>
+        <div class="avec-prefixe">
+          <em>+221</em>
+          <input name="telephone" type="tel" [(ngModel)]="infos.telephone" placeholder="77 123 45 67" maxlength="20" />
+        </div>
+        <small>Mobile : 70, 75, 76, 77 ou 78.</small>
+      </label>
+
+      @if (estEncadreur()) {
+        <label class="champ">
+          <span>Spécialité</span>
+          <input name="specialite" [(ngModel)]="infos.specialite" maxlength="100" placeholder="Ex. Développement mobile Flutter" />
+          <small>Votre domaine d’expertise, visible par les apprenants.</small>
+        </label>
+      }
+
+      @if (messageInfos(); as m) {
+        <p class="message" [class.message-erreur]="m.erreur">{{ m.texte }}</p>
+      }
+
+      <div class="actions">
+        <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="enregistrementInfos()">
+          {{ enregistrementInfos() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- ============== Email ============== -->
+    <form class="dc-carte bloc" (ngSubmit)="enregistrerEmail()">
+      <h3><mat-icon>alternate_email</mat-icon> Adresse e-mail</h3>
+      <p class="text-sm text-dara-text-secondary">
+        Adresse actuelle : <strong class="text-dara-text">{{ p.email }}</strong>. Elle sert d’identifiant de connexion.
+      </p>
+
+      <label class="champ">
+        <span>Nouvelle adresse</span>
+        <input name="nouvelEmail" type="email" [(ngModel)]="email.nouveau" maxlength="150" autocomplete="off" />
+      </label>
+
+      <label class="champ">
+        <span>Mot de passe actuel</span>
+        <input name="motDePasseEmail" type="password" [(ngModel)]="email.motDePasse" autocomplete="current-password" />
+        <small>Par sécurité, confirmez avec votre mot de passe.</small>
+      </label>
+
+      @if (messageEmail(); as m) {
+        <p class="message" [class.message-erreur]="m.erreur">{{ m.texte }}</p>
+      }
+
+      <div class="actions">
+        <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="enregistrementEmail()">
+          {{ enregistrementEmail() ? 'Enregistrement…' : 'Changer l’adresse' }}
+        </button>
+      </div>
+    </form>
+
+    <!-- ============== Mot de passe ============== -->
+    <form class="dc-carte bloc" (ngSubmit)="changerMotDePasse()">
+      <h3><mat-icon>lock</mat-icon> Mot de passe</h3>
+
+      <label class="champ">
+        <span>Mot de passe actuel</span>
+        <input name="actuel" [type]="afficherMdp() ? 'text' : 'password'" [(ngModel)]="mdp.actuel" autocomplete="current-password" />
+      </label>
+
+      <label class="champ">
+        <span>Nouveau mot de passe</span>
+        <input name="nouveau" [type]="afficherMdp() ? 'text' : 'password'" [(ngModel)]="mdp.nouveau" autocomplete="new-password" />
+        <small>Au moins 8 caractères.</small>
+      </label>
+
+      <label class="champ">
+        <span>Confirmation</span>
+        <input name="confirmation" [type]="afficherMdp() ? 'text' : 'password'" [(ngModel)]="mdp.confirmation" autocomplete="new-password" />
+      </label>
+
+      <label class="case">
+        <input type="checkbox" [checked]="afficherMdp()" (change)="afficherMdp.set(!afficherMdp())" />
+        Afficher les mots de passe
+      </label>
+
+      @if (messageMdp(); as m) {
+        <p class="message" [class.message-erreur]="m.erreur">{{ m.texte }}</p>
+      }
+
+      <div class="actions">
+        <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="enregistrementMdp()">
+          {{ enregistrementMdp() ? 'Modification…' : 'Changer le mot de passe' }}
+        </button>
+      </div>
+    </form>
+  </div>
+}

@@ -1,0 +1,152 @@
+<a routerLink="/admin/abonnements" class="lien-retour"><mat-icon>arrow_back</mat-icon> Tous les abonnements</a>
+
+@if (chargement()) {
+  <div class="space-y-4">
+    <div class="h-40 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+    <div class="h-64 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+  </div>
+
+} @else if (erreur()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+    <a routerLink="/admin/abonnements" class="dc-btn dc-btn-primaire mt-5">Retour</a>
+  </div>
+
+} @else if (abonnement(); as a) {
+  @let s = statut();
+
+  <!-- ============== En-tête ============== -->
+  <section class="dc-carte entete">
+    <div class="flex items-center gap-4 min-w-0">
+      <span class="dc-avatar avatar">{{ initiales() }}</span>
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-xl font-extrabold text-dara-text">{{ nom() }}</h2>
+          @if (s && statuts[s]; as st) {
+            <span class="dc-badge" [style.background]="st.fond" [style.color]="st.couleur"><mat-icon>{{ st.icone }}</mat-icon> {{ st.libelle }}</span>
+          }
+        </div>
+        <p class="text-sm text-dara-text-secondary">
+          {{ a.apprenant?.utilisateur?.email }}
+          @if (a.apprenant?.utilisateur?.telephone) { · {{ a.apprenant?.utilisateur?.telephone }} }
+        </p>
+      </div>
+    </div>
+    @if (a.apprenant?.utilisateur?.id) {
+      <a [routerLink]="['/admin/utilisateurs/details', a.apprenant?.utilisateur?.id]" class="dc-btn dc-btn-fantome">
+        <mat-icon>person</mat-icon> Profil de l'apprenant
+      </a>
+    }
+  </section>
+
+  @if (contientSimulation()) {
+    <div class="dc-alerte simulation mt-4">
+      <mat-icon>science</mat-icon>
+      <span>Cet abonnement contient des paiements <strong>simulés</strong> (environnement de test) : aucun argent n'a été encaissé.</span>
+    </div>
+  }
+
+  @if (a.date_resiliation) {
+    <div class="dc-alerte dc-alerte-info mt-4">
+      <mat-icon>cancel</mat-icon>
+      <span>Résilié le {{ a.date_resiliation | date: 'd MMMM yyyy' }}.</span>
+    </div>
+  }
+
+  <!-- ============== Indicateurs ============== -->
+  <section class="tuiles">
+    <div class="tuile">
+      <mat-icon>sell</mat-icon>
+      <span class="tuile-valeur">{{ a.formule?.libelle ?? '—' }}</span>
+      <span class="tuile-libelle">
+        @if (a.formule) {
+          {{ a.formule.prix | number: '1.0-0' }} FCFA
+          @if (a.formule.periodicite?.value; as p) { · {{ periodicites[p] ?? p }} }
+        }
+      </span>
+    </div>
+    <div class="tuile">
+      <mat-icon>event</mat-icon>
+      @if (periodeCourante(); as pc) {
+        <span class="tuile-valeur">{{ pc.date_debut | date: 'dd/MM' }} → {{ pc.date_fin | date: 'dd/MM/yyyy' }}</span>
+        <span class="tuile-libelle">
+          Période {{ pc.numero }}{{ pc.est_essai ? ' (essai)' : '' }}
+          @if (joursRestants() !== null) { · {{ joursRestants() }} jour(s) restant(s) }
+        </span>
+      } @else {
+        <span class="tuile-valeur">—</span>
+        <span class="tuile-libelle">Aucune période</span>
+      }
+    </div>
+    <div class="tuile">
+      <mat-icon>payments</mat-icon>
+      <span class="tuile-valeur">{{ totalPaye() | number: '1.0-0' }} FCFA</span>
+      <span class="tuile-libelle">Total payé (paiements validés)</span>
+    </div>
+    <div class="tuile">
+      <mat-icon>download_for_offline</mat-icon>
+      <span class="tuile-valeur">{{ a.credits_hors_ligne ?? 0 }} / {{ a.formule?.quota_hors_ligne ?? 0 }}</span>
+      <span class="tuile-libelle">Crédits hors ligne utilisés</span>
+    </div>
+  </section>
+
+  <!-- ============== Périodes et paiements ============== -->
+  <section class="dc-carte mt-5">
+    <header class="section-entete">
+      <h3>Historique</h3>
+      <span class="text-sm text-dara-text-muted">Souscrit le {{ a.created_at | date: 'd MMMM yyyy' }}</span>
+    </header>
+
+    @for (p of periodes(); track p.id) {
+      <div class="periode" [class.periode-courante]="estCourante(p)">
+        <div class="periode-entete">
+          <span class="periode-numero">{{ p.numero }}</span>
+          <div class="flex-1 min-w-0">
+            <p class="font-bold text-dara-text">
+              {{ p.date_debut | date: 'd MMM yyyy' }} → {{ p.date_fin | date: 'd MMM yyyy' }}
+              @if (p.est_essai) { <span class="puce puce-essai">Essai</span> }
+              @if (estCourante(p)) { <span class="puce puce-courante">En cours</span> }
+            </p>
+            <p class="text-xs text-dara-text-muted">
+              {{ p.prix_paye | number: '1.0-0' }} FCFA · {{ p.nb_echeances }} échéance(s)
+            </p>
+          </div>
+        </div>
+
+        @if ((p.paiements ?? []).length) {
+          <table class="paiements">
+            <thead>
+            <tr><th>Échéance</th><th>Montant</th><th>Méthode</th><th>Payé le</th><th>Référence</th><th>Statut</th></tr>
+            </thead>
+            <tbody>
+              @for (pa of p.paiements; track pa.id) {
+                <tr>
+                  <td>n° {{ pa.numero_echeance }} <span class="text-dara-text-muted">({{ pa.date_echeance | date: 'dd/MM' }})</span></td>
+                  <td class="font-bold">{{ pa.montant | number: '1.0-0' }} FCFA</td>
+                  <td>{{ pa.methode ? (methodes[pa.methode] ?? pa.methode) : '—' }}</td>
+                  <td>{{ pa.date_paiement ? (pa.date_paiement | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+                  <td class="reference">
+                    {{ pa.reference ?? '—' }}
+                    @if (estSimule(pa)) { <span class="puce puce-simule">Simulé</span> }
+                  </td>
+                  <td>
+                    @if (pa.statut && statutsPaiement[pa.statut]; as sp) {
+                      <span class="dc-badge" [style.background]="sp.fond" [style.color]="sp.couleur">{{ sp.libelle }}</span>
+                    } @else {
+                      {{ pa.statut ?? '—' }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="aucun-paiement">{{ p.est_essai ? 'Période d’essai gratuite : aucun paiement.' : 'Aucun paiement pour cette période.' }}</p>
+        }
+      </div>
+    } @empty {
+      <p class="p-6 text-sm text-dara-text-secondary">Aucune période pour cet abonnement.</p>
+    }
+  </section>
+}

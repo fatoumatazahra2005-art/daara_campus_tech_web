@@ -1,0 +1,163 @@
+<!-- ============== En-tête ============== -->
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Validation des cours</h2>
+    <p class="text-dara-text-secondary mt-1">
+      Examinez les cours soumis par les encadreurs, puis publiez-les ou refusez-les avec un motif.
+    </p>
+  </div>
+
+  <label class="recherche">
+    <mat-icon>search</mat-icon>
+    <input
+      type="search"
+      placeholder="Titre ou auteur…"
+      [ngModel]="recherche()"
+      (ngModelChange)="surRecherche($event)"
+    />
+  </label>
+</div>
+
+<!-- ============== Onglets ============== -->
+<nav class="onglets" aria-label="Filtrer par statut">
+  @for (onglet of onglets; track onglet.valeur) {
+    <button
+      type="button"
+      class="onglet"
+      [class.onglet-actif]="filtre() === onglet.valeur"
+      [class.onglet-attente]="onglet.valeur === 'EN_ATTENTE_VALIDATION'"
+      (click)="choisirFiltre(onglet.valeur)"
+    >
+      <mat-icon>{{ onglet.icone }}</mat-icon>
+      {{ onglet.libelle }}
+      @if (filtre() === onglet.valeur && !chargement()) {
+        <span class="onglet-compteur">{{ totalCours() }}</span>
+      }
+    </button>
+  }
+</nav>
+
+<!-- ============== Contenu ============== -->
+<section class="carte">
+  @if (chargement()) {
+    <div class="p-6 space-y-3">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="h-16 rounded-2xl bg-dara-bg animate-pulse"></div>
+      }
+    </div>
+
+  } @else if (erreur()) {
+    <div class="vide">
+      <mat-icon class="text-dara-error">cloud_off</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">Impossible de charger les cours.</p>
+      <p class="text-sm text-dara-text-secondary mt-1">{{ erreur() }}</p>
+      <button type="button" class="btn-primaire mt-5" (click)="chargerCours(pageActuelle())">Réessayer</button>
+    </div>
+
+  } @else if (cours().length === 0) {
+    <div class="vide">
+      @if (filtre() === 'EN_ATTENTE_VALIDATION' && !recherche()) {
+        <mat-icon class="text-dara-success">task_alt</mat-icon>
+        <p class="font-semibold text-dara-text mt-3">Aucun cours en attente.</p>
+        <p class="text-sm text-dara-text-secondary mt-1">Tous les cours soumis ont été traités.</p>
+      } @else {
+        <mat-icon class="text-dara-primary">search_off</mat-icon>
+        <p class="font-semibold text-dara-text mt-3">Aucun cours trouvé.</p>
+      }
+    </div>
+
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="tableau">
+        <thead>
+        <tr>
+          <th>Cours</th>
+          <th>Auteur</th>
+          <th class="hidden lg:table-cell">Niveau</th>
+          <th class="hidden md:table-cell">
+            {{ libelleDate() }}
+          </th>
+          <th>Statut</th>
+          <th class="text-right">Action</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (c of cours(); track c.id) {
+            @let statut = statutDe(c);
+            <tr>
+              <td>
+                <div class="flex items-center gap-3 min-w-[16rem]">
+                  <span class="vignette">
+                    @if (image(c); as src) {
+                      <img [src]="src" [alt]="''" loading="lazy" />
+                      @if (c.technologie) {
+                        <span class="logo-sur-vignette">
+                          <app-logo-technologie
+                            [nom]="c.technologie.nom"
+                            [icone]="c.technologie.icone"
+                            [taille]="18"
+                            [pastille]="true"
+                          />
+                        </span>
+                      }
+                    } @else if (c.technologie) {
+                      <app-logo-technologie
+                        [nom]="c.technologie.nom"
+                        [icone]="c.technologie.icone"
+                        [taille]="30"
+                      />
+                    } @else {
+                      <mat-icon>menu_book</mat-icon>
+                    }
+                  </span>
+                  <span class="min-w-0">
+                    <span class="titre">{{ c.titre }}</span>
+                    <span class="sous-titre">
+                      @if (c.technologie) { {{ c.technologie.nom }} }
+                      @if (c.est_certifiant) { · <mat-icon class="icone-certifiant">workspace_premium</mat-icon> Certifiant }
+                    </span>
+                  </span>
+                </div>
+              </td>
+              <td class="text-dara-text">{{ nomAuteur(c) }}</td>
+              <td class="hidden lg:table-cell text-dara-text-secondary">{{ libelleNiveau(c.niveau) }}</td>
+              <td class="hidden md:table-cell text-dara-text-secondary">
+                {{ dateReference(c) ? (dateReference(c) | date: 'dd/MM/yyyy') : '—' }}
+              </td>
+              <td>
+                @if (statut && statuts[statut]; as s) {
+                  <span class="badge" [class]="'badge ' + s.classes">{{ s.libelle }}</span>
+                }
+                @if (c.a_relire) {
+                  <span class="badge" style="background:#FFF1E3;color:#C2410C;margin-left:0.25rem">À relire</span>
+                }
+              </td>
+              <td class="text-right">
+                <a [routerLink]="['/admin/validation-cours', c.id]" class="btn-examiner"
+                   [class.btn-examiner-prioritaire]="statut === 'EN_ATTENTE_VALIDATION'">
+                  <mat-icon>{{ statut === 'EN_ATTENTE_VALIDATION' ? 'rate_review' : 'visibility' }}</mat-icon>
+                  {{ statut === 'EN_ATTENTE_VALIDATION' ? 'Examiner' : 'Voir' }}
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (dernierePage() > 1) {
+      <div class="pagination">
+        <button type="button" class="page" [disabled]="pageActuelle() === 1" (click)="allerPage(pageActuelle() - 1)">
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        @for (p of pages(); track p) {
+          <button type="button" class="page" [class.page-active]="p === pageActuelle()" (click)="allerPage(p)">{{ p }}</button>
+        }
+        <button type="button" class="page" [disabled]="pageActuelle() === dernierePage()" (click)="allerPage(pageActuelle() + 1)">
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </div>
+    }
+  }
+</section>

@@ -1,0 +1,168 @@
+<!-- ============== En-tête ============== -->
+<div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-extrabold text-dara-text">Mes cours</h2>
+    <p class="text-dara-text-secondary mt-1">Retrouvez tous vos cours, quel que soit leur statut.</p>
+  </div>
+
+  <div class="flex items-center gap-3">
+    <label class="recherche">
+      <mat-icon>search</mat-icon>
+      <input
+        type="search"
+        placeholder="Rechercher un cours…"
+        [ngModel]="recherche()"
+        (ngModelChange)="recherche.set($event)"
+      />
+    </label>
+
+    <a routerLink="/encadreur/cours/nouveau" class="btn-primaire">
+      <mat-icon>add</mat-icon> <span class="hidden sm:inline">Nouveau cours</span>
+    </a>
+  </div>
+</div>
+
+<!-- ============== Onglets ============== -->
+<nav class="onglets" aria-label="Filtrer par statut">
+  @for (onglet of onglets; track onglet.valeur) {
+    <button
+      type="button"
+      class="onglet"
+      [class.onglet-actif]="filtre() === onglet.valeur"
+      [attr.aria-pressed]="filtre() === onglet.valeur"
+      (click)="choisirFiltre(onglet.valeur)"
+    >
+      {{ onglet.libelle }}
+      <span class="onglet-compteur">{{ compteurs()[onglet.valeur] }}</span>
+    </button>
+  }
+</nav>
+
+<!-- ============== Contenu ============== -->
+@if (chargement()) {
+  <div class="grille">
+    @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+      <div class="h-80 rounded-dara-card bg-dara-surface border border-dara-border animate-pulse"></div>
+    }
+  </div>
+
+} @else if (erreur()) {
+  <div class="vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">Impossible de charger vos cours.</p>
+    <p class="text-sm text-dara-text-secondary mt-1">{{ erreur() }}</p>
+    <button type="button" class="btn-primaire mt-5" (click)="charger()">Réessayer</button>
+  </div>
+
+} @else if (coursFiltres().length === 0) {
+  <div class="vide">
+    <mat-icon class="text-dara-primary">menu_book</mat-icon>
+    @if (cours().length === 0) {
+      <p class="font-semibold text-dara-text mt-3">Vous n'avez pas encore créé de cours.</p>
+      <a routerLink="/encadreur/cours/nouveau" class="btn-primaire mt-5"><mat-icon>add</mat-icon> Créer mon premier cours</a>
+    } @else {
+      <p class="font-semibold text-dara-text mt-3">Aucun cours dans cette catégorie.</p>
+      <button type="button" class="btn-secondaire mt-5" (click)="choisirFiltre('TOUS'); recherche.set('')">Voir tous mes cours</button>
+    }
+  </div>
+
+} @else {
+  <div class="grille">
+    @for (c of coursFiltres(); track c.id) {
+      @let statut = statutDe(c);
+
+      <article class="carte">
+
+        <!-- Image -->
+        <div class="carte-image">
+          @if (image(c); as src) {
+            <img [src]="src" [alt]="'Couverture de ' + c.titre" loading="lazy" />
+            @if (c.technologie; as t) {
+              <app-logo-technologie class="logo-sur-image" [nom]="t.nom" [icone]="t.icone" [taille]="22" [pastille]="true" />
+            }
+          } @else if (c.technologie; as t) {
+            <app-logo-technologie [nom]="t.nom" [icone]="t.icone" [taille]="56" />
+          } @else {
+            <mat-icon>menu_book</mat-icon>
+          }
+
+          @if (statut && statuts[statut]; as s) {
+            <span class="badge-statut" [class]="'badge-statut ' + s.classes">
+              <mat-icon>{{ s.icone }}</mat-icon> {{ s.libelle }}
+            </span>
+          }
+
+          @if (enRelecture(c)) {
+            <span class="badge-relecture" title="Modifications en cours de relecture par l'administration">
+    <mat-icon>edit_note</mat-icon> En relecture
+  </span>
+          }
+          @if (c.est_certifiant) {
+            <span class="badge-certifiant" title="Cours certifiant"><mat-icon>workspace_premium</mat-icon></span>
+          }
+        </div>
+
+        <!-- Texte -->
+        <div class="carte-corps">
+          <div class="carte-infos">
+            @if (c.technologie) { <span>{{ c.technologie.nom }}</span> }
+            <span>{{ libelleNiveau(c.niveau) }}</span>
+          </div>
+
+          <h3 class="carte-titre">{{ c.titre }}</h3>
+          <p class="carte-description">{{ c.description }}</p>
+
+          @if (statut === 'REFUSE' && c.motif_refus) {
+            <div class="motif">
+              <mat-icon>report</mat-icon>
+              <span><strong>Motif du refus :</strong> {{ c.motif_refus }}</span>
+            </div>
+          }
+
+          @if (statut === 'EN_ATTENTE_VALIDATION') {
+            <div class="attente">
+              <mat-icon>hourglass_top</mat-icon>
+              <span>En cours d'examen par l'administrateur.</span>
+            </div>
+          }
+
+          <p class="carte-date">
+            @if (c.date_publication) {
+              Publié le {{ c.date_publication | date: 'dd/MM/yyyy' }}
+            } @else if (dateMaj(c)) {
+              Modifié le {{ dateMaj(c) | date: 'dd/MM/yyyy' }}
+            }
+          </p>
+        </div>
+
+        <!-- Actions -->
+        <footer class="carte-actions">
+          <button type="button" class="action" (click)="apercu(c)" title="Aperçu du cours">
+            <mat-icon>visibility</mat-icon> <span>Aperçu</span>
+          </button>
+
+          @if (peutModifier(c)) {
+            <button type="button" class="action action-principale" (click)="modifier(c)">
+              <mat-icon>{{ statut === 'REFUSE' ? 'build' : 'edit' }}</mat-icon>
+              <span>{{ statut === 'REFUSE' ? 'Corriger' : 'Modifier' }}</span>
+            </button>
+          }
+
+          <span class="flex-1"></span>
+
+          @if (peutArchiver(c)) {
+            <button type="button" class="action-icone" title="Archiver" [disabled]="actionEnCours() === c.id" (click)="archiver(c)">
+              <mat-icon>inventory_2</mat-icon>
+            </button>
+          }
+
+          @if (peutSupprimer(c)) {
+            <button type="button" class="action-icone action-danger" title="Supprimer le brouillon" [disabled]="actionEnCours() === c.id" (click)="supprimer(c)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
+        </footer>
+      </article>
+    }
+  </div>
+}

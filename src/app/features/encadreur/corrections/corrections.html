@@ -1,0 +1,151 @@
+<div class="mb-6">
+  <h2 class="text-2xl font-extrabold text-dara-text">Mes corrections</h2>
+  <p class="text-dara-text-secondary mt-1">Les projets finaux de parcours qui vous ont été confiés par l'administration.</p>
+</div>
+
+<nav class="onglets">
+  @for (o of onglets; track o.valeur) {
+    <button type="button" class="onglet" [class.onglet-actif]="vue() === o.valeur" (click)="choisirVue(o.valeur)">
+      <mat-icon>{{ o.icone }}</mat-icon> {{ o.libelle }}
+      @if (compteurs()[o.valeur]; as n) { <span class="compteur">{{ n }}</span> }
+    </button>
+  }
+</nav>
+
+@if (chargement() && rendus().length === 0) {
+  <div class="space-y-3">
+    @for (i of [1, 2, 3]; track i) { <div class="h-32 rounded-3xl bg-white border border-dara-border animate-pulse"></div> }
+  </div>
+} @else if (erreur()) {
+  <div class="dc-carte dc-vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+    <button type="button" class="dc-btn dc-btn-primaire mt-5" (click)="charger(page())">Réessayer</button>
+  </div>
+} @else {
+  @for (r of rendus(); track r.id) {
+    <article class="dc-carte carte" [class.opacity-60]="chargement()">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-dara-text-muted uppercase">{{ r.projet?.parcours?.titre }}</p>
+          <h3 class="titre">{{ r.projet?.titre }}</h3>
+          <p class="text-sm text-dara-text-secondary">
+            <strong>{{ nomApprenant(r) }}</strong>
+            @if (r.date_rendu) { · rendu le {{ r.date_rendu | date: 'dd/MM/yyyy à HH:mm' }} }
+            @if (r.rendu_en_retard) { <span class="retard">· après la date limite</span> }
+          </p>
+        </div>
+        @if (r.statut && statuts[r.statut]; as s) {
+          <span class="dc-badge" [style.background]="s.fond" [style.color]="s.couleur">{{ s.libelle }}</span>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 mt-3">
+        @if (r.lien_github) {
+          <a [href]="r.lien_github" target="_blank" rel="noopener" class="lien-github">
+            <mat-icon>code</mat-icon> {{ r.lien_github.replace('https://github.com/', '') }}
+            <mat-icon class="petite">open_in_new</mat-icon>
+          </a>
+        }
+        <span class="seuil">Note minimale : {{ r.projet?.note_minimale ?? 10 }}/20</span>
+      </div>
+
+      @if (r.note !== null && r.statut !== 'RENDU') {
+        <div class="resultat" [class.resultat-ok]="r.statut === 'CORRIGE'">
+          <strong>{{ r.note }}/20</strong> — {{ r.commentaire }}
+        </div>
+      }
+      @if (r.statut === 'RENDU' && r.commentaire) {
+        <div class="precedent">
+          <mat-icon>history</mat-icon>
+          <span><strong>Correction précédente ({{ r.note }}/20) :</strong> {{ r.commentaire }}</span>
+        </div>
+      }
+
+      @if (r.statut === 'RENDU') {
+        <div class="flex justify-end mt-3">
+          <button type="button" class="dc-btn dc-btn-primaire" (click)="ouvrir(r)">
+            <mat-icon>rate_review</mat-icon> Corriger
+          </button>
+        </div>
+      }
+    </article>
+  } @empty {
+    <div class="dc-carte dc-vide">
+      <mat-icon class="text-dara-success">task_alt</mat-icon>
+      <p class="font-semibold text-dara-text mt-3">
+        {{ vue() === 'a_corriger' ? 'Aucun rendu à corriger pour le moment.' : 'Aucun rendu dans cette catégorie.' }}
+      </p>
+    </div>
+  }
+
+  @if (dernierePage() > 1) {
+    <div class="pagination">
+      <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === 1" (click)="charger(page() - 1)">Précédent</button>
+      <span class="text-sm text-dara-text-secondary">Page {{ page() }} / {{ dernierePage() }}</span>
+      <button type="button" class="dc-btn dc-btn-fantome !h-9" [disabled]="page() === dernierePage()" (click)="charger(page() + 1)">Suivant</button>
+    </div>
+  }
+}
+
+<!-- ============== Fenêtre de correction ============== -->
+@if (enCorrection(); as r) {
+  <div class="fond" (click)="fermer()">
+    <form class="fenetre" (click)="$event.stopPropagation()" (ngSubmit)="envoyer()" (keydown.escape)="fermer()" novalidate>
+      <header class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 class="text-lg font-extrabold text-dara-text">Corriger « {{ r.projet?.titre }} »</h3>
+          <p class="text-sm text-dara-text-secondary">{{ nomApprenant(r) }}</p>
+        </div>
+        <button type="button" class="btn-icone" (click)="fermer()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+      </header>
+
+      <details class="consigne">
+        <summary>Rappel de la consigne</summary>
+        <p>{{ r.projet?.consigne }}</p>
+      </details>
+
+      @if (r.lien_github) {
+        <a [href]="r.lien_github" target="_blank" rel="noopener" class="lien-github mt-3">
+          <mat-icon>code</mat-icon> Ouvrir le dépôt GitHub <mat-icon class="petite">open_in_new</mat-icon>
+        </a>
+      }
+
+      <div class="space-y-4 mt-4">
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['note']">
+          <span>Note *</span>
+          <div class="avec-suffixe">
+            <input name="note" type="number" min="0" max="20" step="0.5" [(ngModel)]="note" (ngModelChange)="surNote()" />
+            <span>/ 20</span>
+          </div>
+          <small>{{ erreurs()['note'] || 'Note minimale pour valider : ' + (r.projet?.note_minimale ?? 10) + '/20' }}</small>
+        </label>
+
+        @if (resultat(); as res) {
+          <div class="apercu" [class.apercu-ok]="res === 'valide'">
+            <mat-icon>{{ res === 'valide' ? 'task_alt' : 'replay' }}</mat-icon>
+            @if (res === 'valide') {
+              <span>Le projet sera <strong>validé</strong>. Si c'est le dernier projet du parcours, l'apprenant terminera son parcours.</span>
+            } @else {
+              <span>Le projet sera <strong>à reprendre</strong> : l'apprenant aura {{ r.projet?.delai_jours }} jour(s) pour le corriger et le soumettre à nouveau.</span>
+            }
+          </div>
+        }
+
+        <label class="dc-champ" [class.dc-erreur]="erreurs()['commentaire']">
+          <span>Commentaire pour l'apprenant *</span>
+          <textarea name="commentaire" rows="6" [(ngModel)]="commentaire" (ngModelChange)="erreurs.set({})"
+                    placeholder="Ce qui est réussi, ce qui manque, les pistes d'amélioration…"></textarea>
+          <small>{{ erreurs()['commentaire'] || commentaire.trim().length + ' caractère(s)' }}</small>
+        </label>
+      </div>
+
+      <footer class="flex justify-end gap-3 mt-6">
+        <button type="button" class="dc-btn dc-btn-fantome" (click)="fermer()">Annuler</button>
+        <button type="submit" class="dc-btn dc-btn-primaire" [disabled]="envoi()">
+          <mat-icon>send</mat-icon> {{ envoi() ? 'Envoi…' : 'Envoyer la correction' }}
+        </button>
+      </footer>
+    </form>
+  </div>
+}

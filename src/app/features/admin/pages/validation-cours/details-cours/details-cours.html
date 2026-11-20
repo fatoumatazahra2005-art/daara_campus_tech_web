@@ -1,0 +1,358 @@
+<!-- ============== Retour ============== -->
+@if (depuisParcours && parcoursId) {
+  <a [routerLink]="['/admin/parcours', parcoursId]" class="lien-retour"><mat-icon>arrow_back</mat-icon> Retour au parcours</a>
+} @else {
+  <a routerLink="/admin/validation-cours" class="lien-retour"><mat-icon>arrow_back</mat-icon> Retour à la liste</a>
+}
+
+<!-- ============== Messages ============== -->
+@if (messageSucces()) {
+  <div class="alerte alerte-succes">
+    <mat-icon>check_circle</mat-icon>
+    <span>{{ messageSucces() }}</span>
+    <button type="button" (click)="messageSucces.set(null)" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+  </div>
+}
+
+@if (erreur() && cours()) {
+  <div class="alerte alerte-erreur">
+    <mat-icon>error</mat-icon>
+    <span>{{ erreur() }}</span>
+    <button type="button" (click)="erreur.set(null)" aria-label="Fermer"><mat-icon>close</mat-icon></button>
+  </div>
+}
+
+@if (chargement() && !cours()) {
+  <div class="space-y-4">
+    <div class="h-56 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+    <div class="h-24 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+    <div class="h-64 rounded-3xl bg-white border border-dara-border animate-pulse"></div>
+  </div>
+
+} @else if (erreur() && !cours()) {
+  <div class="carte vide">
+    <mat-icon class="text-dara-error">cloud_off</mat-icon>
+    <p class="font-semibold text-dara-text mt-3">{{ erreur() }}</p>
+    <a routerLink="/admin/validation-cours" class="btn btn-secondaire mt-5">Retour à la liste</a>
+  </div>
+
+} @else if (cours(); as c) {
+  @let s = statut();
+
+  <!-- ============== Fiche du cours ============== -->
+  <section class="carte fiche">
+    <div class="fiche-image">
+      @if (imageCouverture(); as src) { <img [src]="src" [alt]="c.titre" /> } @else { <mat-icon>menu_book</mat-icon> }
+    </div>
+
+    <div class="fiche-infos">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        @if (s && statuts[s]; as st) { <span [class]="'badge ' + st.classes">{{ st.libelle }}</span> }
+        @if (aRelire()) { <span class="badge" style="background:#FFF1E3;color:#C2410C">À relire</span> }
+        @if (c.est_certifiant) { <span class="badge badge-certifiant"><mat-icon>workspace_premium</mat-icon> Certifiant</span> }
+      </div>
+
+      <h2 class="text-2xl font-extrabold text-dara-text">{{ c.titre }}</h2>
+
+      <dl class="meta">
+        <div><dt>Auteur</dt><dd>{{ nomAuteur() }}</dd></div>
+        <div><dt>Technologie</dt><dd>{{ c.technologie?.nom ?? '—' }}</dd></div>
+        <div><dt>Niveau</dt><dd>{{ libelleNiveau() }}</dd></div>
+        <div><dt>Langue</dt><dd>{{ libelleLangue() }}</dd></div>
+        <div><dt>Créé le</dt><dd>{{ c.date_creation ? (c.date_creation | date: 'dd/MM/yyyy') : '—' }}</dd></div>
+        @if (c.date_publication) {
+          <div><dt>Publié le</dt><dd>{{ c.date_publication | date: 'dd/MM/yyyy' }}</dd></div>
+        }
+      </dl>
+
+      @if (c.description) { <p class="description">{{ c.description }}</p> }
+
+      @if (c.motif_refus && s === 'REFUSE') {
+        <div class="motif-precedent">
+          <mat-icon>feedback</mat-icon>
+          <div><p class="font-bold">Motif du refus</p><p>{{ c.motif_refus }}</p></div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ============== Cours publié modifié : revalidation (règle 1) ============== -->
+  @if (aRelire() && !depuisParcours) {
+    <div class="alerte alerte-relire">
+      <mat-icon>edit_note</mat-icon>
+      <span>
+        <strong>Modification d'un cours déjà publié</strong>
+        @if (c.modifie_le) { (dernière modification le {{ c.modifie_le | date: 'dd/MM/yyyy à HH:mm' }}) }.
+        Les apprenants déjà inscrits voient déjà les changements ; le cours est retiré du catalogue
+        pour les nouveaux apprenants jusqu'à votre décision. Relisez le contenu, puis validez ou refusez ci-dessous.
+      </span>
+    </div>
+  }
+
+  @if (depuisParcours) {
+    <div class="alerte" style="background:#F7F2FE;color:#5B4D86;margin-top:1rem">
+      <mat-icon>visibility</mat-icon>
+      <span>Consultation du contenu depuis un parcours : lecture seule.</span>
+    </div>
+  }
+
+  <!-- ============== Contrôle RG1 ============== -->
+  <section class="controle">
+    <div class="indicateur"><mat-icon>view_module</mat-icon><span><strong>{{ modulesActifs().length }}</strong> module(s)</span></div>
+    <div class="indicateur"><mat-icon>article</mat-icon><span><strong>{{ chapitresActifs().length }}</strong> chapitre(s)</span></div>
+    <div class="indicateur"><mat-icon>quiz</mat-icon><span><strong>{{ nombreQuiz() }}</strong> quiz</span></div>
+    <div class="indicateur"><mat-icon>construction</mat-icon><span><strong>{{ projets().length }}</strong> projet(s) guidé(s)</span></div>
+    <div class="indicateur" [class.indicateur-ok]="conformeRG1()" [class.indicateur-ko]="!conformeRG1()">
+      <mat-icon>{{ conformeRG1() ? 'verified' : 'warning' }}</mat-icon>
+      <span>
+        @if (conformeRG1()) { Structure conforme }
+        @else if (chapitresActifs().length === 0) { Aucun chapitre actif }
+        @else { {{ chapitresSansBloc().length }} chapitre(s) sans contenu }
+      </span>
+    </div>
+  </section>
+
+  <!-- ============== Contenu ============== -->
+  <section class="carte">
+    <header class="entete-section">
+      <h3>Contenu du cours</h3>
+      <div class="flex gap-2">
+        <button type="button" class="btn-lien" (click)="toutDeplier()">Tout déplier</button>
+        <button type="button" class="btn-lien" (click)="toutReplier()">Tout replier</button>
+      </div>
+    </header>
+
+    @if ((c.modules ?? []).length === 0) {
+      <p class="p-6 text-dara-text-secondary">Ce cours ne contient aucun module.</p>
+    }
+
+    @for (m of c.modules ?? []; track m.id; let i = $index) {
+      <div class="module" [class.inactif]="m.actif === false">
+        <button type="button" class="module-entete" (click)="basculerModule(m.id)">
+          <span class="numero">{{ i + 1 }}</span>
+          <span class="flex-1 text-left">
+            <span class="block font-bold text-dara-text">{{ m.titre }}</span>
+            <span class="block text-xs text-dara-text-muted">
+              {{ (m.chapitres ?? []).length }} chapitre(s) @if (m.actif === false) { · <em>désactivé</em> }
+            </span>
+          </span>
+          <mat-icon>{{ modulesOuverts().has(m.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
+        </button>
+
+        @if (modulesOuverts().has(m.id)) {
+          <div class="module-corps">
+            @if (m.description) { <p class="text-sm text-dara-text-secondary mb-3">{{ m.description }}</p> }
+
+            @for (ch of chapitresDe(m); track ch.id; let j = $index) {
+              @let blocs = blocsActifs(ch);
+              <div class="chapitre" [class.inactif]="ch.actif === false">
+                <button type="button" class="chapitre-entete" (click)="basculerChapitre(ch.id)">
+                  <span class="text-dara-text-muted font-bold">{{ i + 1 }}.{{ j + 1 }}</span>
+                  <span class="flex-1 text-left font-semibold text-dara-text">{{ ch.titre }}</span>
+                  @if (ch.actif !== false && blocs.length === 0) {
+                    <span class="puce puce-ko"><mat-icon>warning</mat-icon> Sans bloc</span>
+                  } @else {
+                    <span class="puce">{{ blocs.length }} bloc(s)</span>
+                  }
+                  @if (ch.quiz && ch.quiz.actif !== false) { <span class="puce puce-quiz"><mat-icon>quiz</mat-icon> Quiz</span> }
+                  @if (ch.duree_estimee) { <span class="puce hidden md:inline-flex">{{ ch.duree_estimee }} min</span> }
+                  <mat-icon>{{ chapitresOuverts().has(ch.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                </button>
+
+                @if (chapitresOuverts().has(ch.id)) {
+                  <div class="chapitre-corps">
+                    @if (ch.objectif) { <p class="info-chapitre"><strong>Objectif :</strong> {{ ch.objectif }}</p> }
+                    @if (ch.prerequis) { <p class="info-chapitre"><strong>Prérequis :</strong> {{ ch.prerequis }}</p> }
+
+                    @for (b of blocs; track b.id) {
+                      @switch (typeBloc(b)) {
+                        @case ('IMAGE') {
+                          <figure class="bloc-image">
+                            @if (imageBloc(b); as src) { <img [src]="src" [alt]="b.alt || ''" loading="lazy" /> }
+                            @if (b.alt) { <figcaption>{{ b.alt }}</figcaption> }
+                          </figure>
+                        }
+                        @case ('CODE') {
+                          <div class="bloc-code">
+                            <div class="bloc-code-entete">{{ b.langage || 'code' }}</div>
+                            <pre><code>{{ b.code }}</code></pre>
+                          </div>
+                        }
+                        @default { <div class="bloc-texte" [innerHTML]="b.contenu"></div> }
+                      }
+                    }
+
+                    @if (ch.quiz; as q) {
+                      <div class="quiz">
+                        <div class="quiz-entete">
+                          <mat-icon>quiz</mat-icon>
+                          <span class="font-bold">{{ q.titre || 'Quiz du chapitre' }}</span>
+                          <span class="puce">Seuil {{ q.seuil_reussite }} %</span>
+                          @if (q.duree_limite) { <span class="puce">{{ q.duree_limite }} min</span> }
+                          @if (q.actif === false) { <span class="puce puce-ko">Désactivé</span> }
+                        </div>
+
+                        @for (question of q.questions ?? []; track question.id; let k = $index) {
+                          <div class="question">
+                            <p class="font-semibold text-dara-text">
+                              {{ k + 1 }}. {{ question.enonce }}
+                              <span class="type-question">{{ libelleTypeQuestion(question.type) }} · {{ question.points }} pt(s)</span>
+                            </p>
+                            <ul>
+                              @for (p of question.propositions ?? []; track p.id) {
+                                <li [class.correcte]="p.est_correcte">
+                                  <mat-icon>{{ p.est_correcte ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                                  {{ p.texte }}
+                                </li>
+                              }
+                            </ul>
+                            @if (question.explication) {
+                              <p class="explication"><mat-icon>lightbulb</mat-icon> {{ question.explication }}</p>
+                            }
+                          </div>
+                        } @empty {
+                          <p class="text-sm text-dara-text-muted">Aucune question.</p>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- ============== Projets guidés ============== -->
+  @if (projets().length > 0) {
+    <section class="carte mt-5">
+      <header class="entete-section"><h3>Projets guidés</h3></header>
+
+      @for (p of projets(); track p.id) {
+        <div class="projet">
+          <p class="font-bold text-dara-text">{{ p.titre }}</p>
+          @if (p.description) { <p class="text-sm text-dara-text-secondary mt-1">{{ p.description }}</p> }
+
+          <div class="etapes">
+            @for (e of etapes(p); track e.id) {
+              <div class="etape">
+                <span class="etape-numero">{{ e.ordre }}</span>
+                <div class="flex-1 min-w-0">
+                  <p class="text-dara-text">{{ e.consigne }}</p>
+                  @if (titreChapitre(e.chapitre_id); as chapitre) {
+                    <p class="etape-chapitre"><mat-icon>link</mat-icon> Après le chapitre « {{ chapitre }} »</p>
+                  }
+                  @if (e.code_depart) {
+                    <div class="bloc-code">
+                      <div class="bloc-code-entete">Code de départ</div>
+                      <pre><code>{{ e.code_depart }}</code></pre>
+                    </div>
+                  }
+                  @if (e.tests_attendus) {
+                    <p class="etape-attendu"><mat-icon>task_alt</mat-icon><span><strong>Résultat attendu :</strong> {{ e.tests_attendus }}</span></p>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <p class="text-sm text-dara-text-muted mt-2">Aucune étape.</p>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ============== Barre d'actions ============== -->
+  @if (!depuisParcours && (enAttente() || peutArchiver())) {
+    <div class="barre-actions">
+      @if (enAttente() && !conformeRG1()) {
+        <p class="barre-alerte"><mat-icon>warning</mat-icon> Structure non conforme à RG1 : il vaut mieux refuser.</p>
+      } @else {
+        <span class="flex-1"></span>
+      }
+
+      @if (peutArchiver()) {
+        <button type="button" class="btn btn-fantome" [disabled]="actionEnCours()" (click)="demanderArchivage()">
+          <mat-icon>inventory_2</mat-icon> Archiver
+        </button>
+      }
+      @if (enAttente()) {
+        <button type="button" class="btn btn-danger" [disabled]="actionEnCours()" (click)="ouvrirFormulaireRefus()">
+          <mat-icon>close</mat-icon> Refuser
+        </button>
+        <button type="button" class="btn btn-succes" [disabled]="actionEnCours() || !conformeRG1()" (click)="demanderValidation()">
+          <mat-icon>check</mat-icon> Valider et publier
+        </button>
+      }
+    </div>
+  }
+
+  <!-- ============== Fenêtre de confirmation ============== -->
+  @if (confirmation(); as action) {
+    <div class="fond" (click)="annulerConfirmation()">
+      <div class="fenetre" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <span class="fenetre-icone" [class.fenetre-icone-succes]="action === 'valider'">
+          <mat-icon>{{ action === 'valider' ? 'publish' : 'inventory_2' }}</mat-icon>
+        </span>
+        @if (action === 'valider') {
+          <h3>Publier « {{ c.titre }} » ?</h3>
+          @if (aRelire()) {
+            <p>Le cours modifié redeviendra visible dans le catalogue pour les nouveaux apprenants.</p>
+          } @else {
+            <p>Le cours sera visible dans le catalogue et les apprenants pourront s'y inscrire.</p>
+          }
+        } @else {
+          <h3>Archiver « {{ c.titre }} » ?</h3>
+          <p>Le cours sera retiré du catalogue. <strong>L'archivage est définitif.</strong> Impossible s'il fait partie d'un parcours publié.</p>
+        }
+        <div class="fenetre-actions">
+          <button type="button" class="btn btn-secondaire" [disabled]="actionEnCours()" (click)="annulerConfirmation()">Annuler</button>
+          <button type="button" class="btn" [class.btn-succes]="action === 'valider'" [class.btn-danger]="action === 'archiver'"
+                  [disabled]="actionEnCours()" (click)="confirmer()">
+            {{ actionEnCours() ? 'Patientez…' : (action === 'valider' ? 'Publier' : 'Archiver') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ============== Fenêtre de refus ============== -->
+  @if (afficherFormulaireRefus()) {
+    <div class="fond" (click)="fermerFormulaireRefus()">
+      <div class="fenetre fenetre-large" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <span class="fenetre-icone"><mat-icon>rate_review</mat-icon></span>
+        <h3>Refuser le cours</h3>
+        <p>Expliquez à l'encadreur ce qu'il doit corriger. Il verra ce motif dans son espace.</p>
+
+        @if (aRelire()) {
+          <p class="text-sm text-dara-text-secondary">
+            Ce cours était déjà publié : ses inscrits gardent leur accès. Il restera hors catalogue
+            jusqu'à ce que l'encadreur le corrige et le soumette de nouveau.
+          </p>
+        }
+
+        <textarea rows="5" class="zone-motif" [class.zone-motif-erreur]="erreurRefus()"
+                  placeholder="Ex. : le chapitre 2.1 ne contient aucun exemple de code."
+                  [ngModel]="motifRefus()" (ngModelChange)="motifRefus.set($event); erreurRefus.set(null)"></textarea>
+
+        <div class="flex justify-between text-xs mt-1">
+          <span class="text-dara-error">{{ erreurRefus() }}</span>
+          <span [class.text-dara-success]="motifValide()" class="text-dara-text-muted">{{ motifRefus().trim().length }} / {{ motifMin }} min.</span>
+        </div>
+
+        @if (chapitresSansBloc().length) {
+          <button type="button" class="btn-lien mt-2" (click)="proposerMotif()">Proposer un motif à partir des chapitres sans bloc</button>
+        }
+
+        <div class="fenetre-actions">
+          <button type="button" class="btn btn-secondaire" [disabled]="actionEnCours()" (click)="fermerFormulaireRefus()">Annuler</button>
+          <button type="button" class="btn btn-danger" [disabled]="actionEnCours() || !motifValide()" (click)="refuserCours()">
+            {{ actionEnCours() ? 'Patientez…' : 'Refuser le cours' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+}
