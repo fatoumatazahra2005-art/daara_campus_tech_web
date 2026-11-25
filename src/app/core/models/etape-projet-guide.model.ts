@@ -4,6 +4,7 @@ export interface EtapeProjetGuide {
   consigne: string;
   code_depart: string | null;
   tests_attendus: string | null;
+  actif: boolean;
   chapitre_id: number;
 
   chapitre?: {

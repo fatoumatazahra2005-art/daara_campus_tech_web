@@ -382,142 +382,501 @@
       Proposez un projet pratique que les apprenants réaliseront progressivement au fil des chapitres.
     </p>
 
-    <!-- Informations du projet -->
+    <!-- Liste des projets guidés -->
     <div class="mt-6 rounded-dara-card border border-dara-border p-5">
-      <h4 class="font-bold text-dara-text mb-4">Informations du projet</h4>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h4 class="font-bold text-dara-text">Mes projets guidés</h4>
+          <p class="text-sm text-dara-text-secondary mt-1">
+            {{ projetsGuides().length }} projet(s) enregistré(s)
+          </p>
+        </div>
 
-      @if (projetGuide() === null || afficherFormulaireProjet()) {
-        <div class="space-y-4">
-          <label class="block">
-            <span class="libelle">Titre du projet *</span>
-            <input type="text" [(ngModel)]="nouveauProjet.titre" placeholder="Exemple : Création d'une calculatrice" class="champ" />
-          </label>
+        <button
+          type="button"
+          (click)="ouvrirNouveauProjet()"
+          class="btn-primaire">
+          <mat-icon>add</mat-icon>
+          Nouveau projet
+        </button>
+      </div>
 
-          <label class="block">
-            <span class="libelle">Description du projet</span>
-            <textarea [(ngModel)]="nouveauProjet.description" rows="4" placeholder="Présentez le projet et son objectif..." class="champ"></textarea>
-          </label>
+      @if (projetsGuides().length > 0) {
+        <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
 
-          <label class="block">
-            <span class="libelle">Image du résultat attendu</span>
-            <input type="text" [(ngModel)]="nouveauProjet.image_resultat" placeholder="URL de l'image (facultatif)" class="champ" />
-          </label>
+          @for (projet of projetsGuides(); track projet.id) {
+            <div
+              class="rounded-2xl border p-4 transition"
+              [class.border-dara-primary]="projetGuide()?.id === projet.id"
+              [class.bg-dara-primary-light]="projetGuide()?.id === projet.id"
+              [class.border-dara-border]="projetGuide()?.id !== projet.id">
 
-          <button type="button" (click)="creerProjet()" [disabled]="enregistrementProjet()" class="btn-primaire">
-            {{ enregistrementProjet() ? 'Création en cours...' : 'Créer le projet' }}
-          </button>
+              <!-- En-tête de la carte -->
+              <div class="flex items-start justify-between gap-3">
+
+                <button
+                  type="button"
+                  class="flex-1 min-w-0 text-left"
+                  (click)="selectionnerProjet(projet)">
+
+              <span class="font-semibold text-dara-text">
+                {{ projet.titre }}
+              </span>
+
+                  <p class="mt-2 text-sm text-dara-text-secondary line-clamp-2">
+                    {{ projet.description || 'Aucune description.' }}
+                  </p>
+
+                  <p class="mt-3 text-xs text-dara-text-hint">
+                    {{ projet.etapes?.length ?? 0 }} étape(s)
+                  </p>
+                </button>
+
+                @if (projet.actif === false) {
+                  <span class="badge-inactif">Inactif</span>
+                } @else {
+                  <mat-icon class="text-dara-primary">check_circle</mat-icon>
+                }
+              </div>
+
+              <!-- Actions du projet -->
+              <div class="mt-4 pt-3 border-t border-dara-border flex items-center justify-end gap-2">
+
+                <button
+                  type="button"
+                  title="Sélectionner"
+                  (click)="selectionnerProjet(projet)"
+                  class="btn-icone">
+                  <mat-icon>visibility</mat-icon>
+                </button>
+
+                <button
+                  type="button"
+                  title="Voir les étapes"
+                  (click)="ouvrirPopupEtapes(projet)"
+                  class="btn-icone">
+                  <mat-icon>list_alt</mat-icon>
+                </button>
+
+                <button
+                  type="button"
+                  title="Modifier"
+                  (click)="preparerModificationProjet(projet)"
+                  class="btn-icone">
+                  <mat-icon>edit</mat-icon>
+                </button>
+
+
+
+                <button
+                  type="button"
+                  title="Supprimer ou désactiver"
+                  (click)="supprimerProjet(projet)"
+                  class="btn-icone btn-icone-danger">
+                  <mat-icon>delete</mat-icon>
+                </button>
+
+              </div>
+            </div>
+          }
+
         </div>
       } @else {
+        <p class="mt-4 rounded-2xl bg-dara-bg p-4 text-sm text-dara-text-secondary">
+          Aucun projet guidé pour le moment.
+          Cliquez sur « Nouveau projet » pour commencer.
+        </p>
+      }
+    </div>
+
+
+
+    <!-- Informations du projet -->
+
+      <!-- Informations du projet -->
+    <div class="mt-6 rounded-dara-card border border-dara-border p-5">
+      <h4 class="font-bold text-dara-text mb-4">
+        Informations du projet
+      </h4>
+
+      @if (projetGuide(); as projet) {
         <div class="rounded-2xl bg-dara-bg p-4 flex flex-col md:flex-row gap-4">
-          <span class="w-12 h-12 rounded-2xl bg-dara-accent text-white flex items-center justify-center shrink-0">
-            <mat-icon>code</mat-icon>
-          </span>
+      <span class="w-12 h-12 rounded-2xl bg-dara-accent text-white flex items-center justify-center shrink-0">
+        <mat-icon>code</mat-icon>
+      </span>
+
           <div class="flex-1">
-            <h5 class="font-bold text-dara-text">{{ projetGuide()!.titre }}</h5>
-            <p class="mt-1 text-sm text-dara-text-secondary">{{ projetGuide()!.description || 'Aucune description.' }}</p>
-            @if (projetGuide()!.image_resultat) {
-              <img [src]="projetGuide()!.image_resultat" alt="Résultat attendu du projet"
-                   class="mt-4 max-h-52 rounded-2xl border border-dara-border object-contain" />
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h5 class="font-bold text-dara-text">
+                {{ projet.titre }}
+              </h5>
+
+              <div class="zone-actif">
+                @if (projet.actif === false) {
+                  <span class="badge-inactif">Inactif</span>
+                }
+
+                <button
+                  type="button"
+                  class="interrupteur"
+                  [class.interrupteur-actif]="projet.actif !== false"
+                  [disabled]="enBasculeProjet('projets-guides', projet.id)"
+                  [title]="projet.actif === false ? 'Activer le projet' : 'Désactiver le projet'"
+                  [attr.aria-label]="projet.actif === false ? 'Activer le projet' : 'Désactiver le projet'"
+                  (click)="basculerActifProjetGuide()">
+                  <span class="interrupteur-bouton"></span>
+                </button>
+              </div>
+            </div>
+
+            <p class="mt-1 text-sm text-dara-text-secondary">
+              {{ projet.description || 'Aucune description.' }}
+            </p>
+
+            @if (projet.image_resultat) {
+              <img
+                [src]="projet.image_resultat"
+                alt="Résultat attendu du projet"
+                class="mt-4 max-h-52 rounded-2xl border border-dara-border object-contain" />
             }
+
+            <div class="flex flex-wrap gap-3 mt-4">
+              <button
+                type="button"
+                (click)="preparerModificationProjet(projet)"
+                class="btn-secondaire">
+                <mat-icon>edit</mat-icon>
+                Modifier
+              </button>
+
+              <button
+                type="button"
+                (click)="ouvrirPopupEtapes(projet)"
+                class="btn-secondaire">
+                <mat-icon>format_list_numbered</mat-icon>
+                Gérer les étapes
+              </button>
+            </div>
           </div>
+        </div>
+      } @else {
+        <div class="rounded-2xl bg-dara-bg p-6 text-center">
+          <mat-icon class="text-dara-text-secondary">info</mat-icon>
+
+          <p class="mt-2 text-sm text-dara-text-secondary">
+            Sélectionnez un projet dans « Mes projets guidés »
+            pour consulter ses informations.
+          </p>
         </div>
       }
     </div>
 
-    <!-- Étapes du projet -->
-    @if (projetGuide() !== null) {
-      <div class="mt-6 rounded-dara-card border border-dara-border p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h4 class="font-bold text-dara-text">Étapes de réalisation</h4>
-            <p class="text-sm text-dara-text-secondary mt-1">Chaque étape doit être associée à un chapitre actif du cours.</p>
-          </div>
 
-          @if (!afficherFormulaireEtape()) {
-            <button type="button" (click)="afficherFormulaireEtape.set(true)" class="btn-primaire">
-              <mat-icon>add</mat-icon> Ajouter une étape
+    <!-- Popup de création / modification du projet -->
+    @if (afficherPopupProjet()) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        (click)="annulerModificationProjet()">
+
+        <div
+          class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-dara-card bg-white p-6 shadow-xl"
+          (click)="$event.stopPropagation()">
+
+          <div class="flex items-center justify-between gap-3 mb-6">
+
+            <button
+              type="button"
+              (click)="annulerModificationProjet()"
+              class="text-dara-text-secondary">
+              <mat-icon>close</mat-icon>
             </button>
-          }
-        </div>
-
-        @if (afficherFormulaireEtape()) {
-          <div class="mt-5 space-y-4 rounded-2xl bg-dara-bg p-5">
-            <h5 class="font-bold text-dara-text">
-              {{ etapeEnModification() !== null ? 'Modifier une étape' : 'Nouvelle étape' }}
-            </h5>
-
-            <label class="block">
-              <span class="libelle">Chapitre associé *</span>
-              <select [(ngModel)]="nouvelleEtape.chapitre_id" class="champ bg-dara-surface">
-                <option [ngValue]="null">Sélectionnez un chapitre</option>
-                @for (module of modules(); track module.id) {
-                  <optgroup [label]="module.titre + (module.actif === false ? ' (inactif)' : '')">
-                    @for (chapitre of chapitresParModule()[module.id] ?? []; track chapitre.id) {
-                      <!-- Un chapitre (ou module) inactif ne peut pas porter une étape du projet guidé. -->
-                      <option [ngValue]="chapitre.id" [disabled]="chapitre.actif === false || module.actif === false">
-                        {{ chapitre.titre }}{{ chapitre.actif === false ? ' (inactif)' : '' }}
-                      </option>
-                    }
-                  </optgroup>
-                }
-              </select>
-            </label>
-
-            <label class="block">
-              <span class="libelle">Consigne de l'étape *</span>
-              <textarea [(ngModel)]="nouvelleEtape.consigne" rows="4" placeholder="Expliquez ce que l'apprenant doit réaliser..." class="champ bg-dara-surface"></textarea>
-            </label>
-
-            <label class="block">
-              <span class="libelle">Code de départ (facultatif)</span>
-              <textarea [(ngModel)]="nouvelleEtape.code_depart" rows="6" placeholder="Écrivez le code de départ..." class="champ champ-code"></textarea>
-            </label>
-
-            <label class="block">
-              <span class="libelle">Résultat ou tests attendus</span>
-              <textarea [(ngModel)]="nouvelleEtape.tests_attendus" rows="3" placeholder="Décrivez le résultat que l'apprenant doit obtenir..." class="champ bg-dara-surface"></textarea>
-            </label>
-
-            <div class="flex gap-3">
-              <button type="button"
-                      (click)="etapeEnModification() !== null ? modifierEtape() : ajouterEtape()"
-                      [disabled]="enregistrementEtape()"
-                      class="btn-primaire">
-                @if (enregistrementEtape()) {
-                  Enregistrement...
-                } @else {
-                  {{ etapeEnModification() !== null ? 'Enregistrer les modifications' : 'Ajouter l’étape' }}
-                }
-              </button>
-              <button type="button" (click)="reinitialiserFormulaireEtape()" class="btn-secondaire">Annuler</button>
-            </div>
           </div>
-        }
 
-        <div class="mt-6 space-y-3">
-          @for (etape of projetGuide()?.etapes ?? []; track etape.id) {
-            <div class="rounded-2xl border border-dara-border p-4 flex items-start gap-4">
-              <span class="w-9 h-9 rounded-full bg-dara-primary-light text-dara-primary font-bold flex items-center justify-center shrink-0">
-                {{ etape.ordre }}
-              </span>
-              <div class="flex-1 min-w-0">
-                <p class="font-semibold text-dara-text">{{ etape.consigne }}</p>
-                <p class="mt-1 text-sm text-dara-text-hint flex items-center gap-1">
-                  <mat-icon class="!text-base !w-4 !h-4">menu_book</mat-icon>
-                  {{ nomChapitre(etape.chapitre_id) }}
-                </p>
-              </div>
-              <div class="flex gap-1">
-                <button type="button" title="Modifier" (click)="ouvrirModificationEtape(etape)" class="btn-icone"><mat-icon>edit</mat-icon></button>
-                <button type="button" title="Supprimer" (click)="supprimerEtape(etape.id)" class="btn-icone btn-icone-danger"><mat-icon>delete</mat-icon></button>
-              </div>
-            </div>
-          } @empty {
-            <p class="rounded-2xl bg-dara-bg p-4 text-sm text-dara-text-secondary">Aucune étape n'a encore été ajoutée.</p>
-          }
+          <div class="space-y-4">
+            <label class="block">
+              <span class="libelle">Titre du projet *</span>
+              <input
+                type="text"
+                [(ngModel)]="nouveauProjet.titre"
+                placeholder="Exemple : Création d'une calculatrice"
+                class="champ" />
+            </label>
+
+            <label class="block">
+              <span class="libelle">Description du projet</span>
+              <textarea
+                [(ngModel)]="nouveauProjet.description"
+                rows="4"
+                placeholder="Présentez le projet et son objectif..."
+                class="champ"></textarea>
+            </label>
+
+            <label class="block">
+              <span class="libelle">Image du résultat attendu</span>
+              <input
+                type="text"
+                [(ngModel)]="nouveauProjet.image_resultat"
+                placeholder="URL de l'image (facultatif)"
+                class="champ" />
+            </label>
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-3 mt-6">
+            <button
+              type="button"
+              (click)="annulerModificationProjet()"
+              class="btn-secondaire">
+              Annuler
+            </button>
+
+            @if (modeModificationProjet()) {
+              <button
+                type="button"
+                (click)="enregistrerModificationProjet()"
+                [disabled]="enregistrementModificationProjet()"
+                class="btn-primaire">
+                {{ enregistrementModificationProjet()
+                ? 'Enregistrement...'
+                : 'Enregistrer les modifications' }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                (click)="creerProjet()"
+                [disabled]="enregistrementProjet()"
+                class="btn-primaire">
+                {{ enregistrementProjet()
+                ? 'Création en cours...'
+                : 'Créer le projet' }}
+              </button>
+            }
+          </div>
         </div>
       </div>
     }
+
+
+
+    <!-- Popup des étapes du projet -->
+    @if (afficherPopupEtapes() && projetGuide() !== null) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        (click)="fermerPopupEtapes()">
+
+        <div
+          class="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-dara-surface p-5 shadow-xl"
+          (click)="$event.stopPropagation()">
+
+          <!-- En-tête du popup -->
+          <div class="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <h4 class="font-bold text-dara-text">
+                Étapes de réalisation
+              </h4>
+
+              <p class="mt-1 text-sm text-dara-text-secondary">
+                {{ projetGuide()!.titre }}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              title="Fermer"
+              (click)="fermerPopupEtapes()"
+              class="btn-icone">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+
+          <p class="mb-4 text-sm text-dara-text-secondary">
+            Chaque étape doit être associée à un chapitre actif du cours.
+          </p>
+
+          <!-- Bouton Ajouter une étape -->
+          @if (!afficherFormulaireEtape()) {
+            <button
+              type="button"
+              (click)="afficherFormulaireEtape.set(true)"
+              class="btn-primaire">
+              <mat-icon>add</mat-icon>
+              Ajouter une étape
+            </button>
+          }
+
+          <!-- Formulaire d'ajout ou de modification -->
+          @if (afficherFormulaireEtape()) {
+            <div class="mt-5 space-y-4 rounded-2xl bg-dara-bg p-5">
+
+              <h5 class="font-bold text-dara-text">
+                {{ etapeEnModification() !== null ? 'Modifier une étape' : 'Nouvelle étape' }}
+              </h5>
+
+              <label class="block">
+                <span class="libelle">Chapitre associé *</span>
+
+                <select
+                  [(ngModel)]="nouvelleEtape.chapitre_id"
+                  class="champ bg-dara-surface">
+
+                  <option [ngValue]="null">Sélectionnez un chapitre</option>
+
+                  @for (module of modules(); track module.id) {
+                    <optgroup [label]="module.titre + (module.actif === false ? ' (inactif)' : '')">
+
+                      @for (chapitre of chapitresParModule()[module.id] ?? []; track chapitre.id) {
+                        <option
+                          [ngValue]="chapitre.id"
+                          [disabled]="chapitre.actif === false || module.actif === false">
+
+                          {{ chapitre.titre }}{{ chapitre.actif === false ? ' (inactif)' : '' }}
+
+                        </option>
+                      }
+
+                    </optgroup>
+                  }
+                </select>
+              </label>
+
+              <label class="block">
+                <span class="libelle">Consigne de l'étape *</span>
+
+                <textarea
+                  [(ngModel)]="nouvelleEtape.consigne"
+                  rows="4"
+                  placeholder="Expliquez ce que l'apprenant doit réaliser..."
+                  class="champ bg-dara-surface">
+            </textarea>
+              </label>
+
+              <label class="block">
+                <span class="libelle">Code de départ (facultatif)</span>
+
+                <textarea
+                  [(ngModel)]="nouvelleEtape.code_depart"
+                  rows="6"
+                  placeholder="Écrivez le code de départ..."
+                  class="champ champ-code">
+            </textarea>
+              </label>
+
+              <label class="block">
+                <span class="libelle">Résultat ou tests attendus</span>
+
+                <textarea
+                  [(ngModel)]="nouvelleEtape.tests_attendus"
+                  rows="3"
+                  placeholder="Décrivez le résultat que l'apprenant doit obtenir..."
+                  class="champ bg-dara-surface">
+            </textarea>
+              </label>
+
+              <div class="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  (click)="etapeEnModification() !== null ? modifierEtape() : ajouterEtape()"
+                  [disabled]="enregistrementEtape()"
+                  class="btn-primaire">
+
+                  @if (enregistrementEtape()) {
+                    Enregistrement...
+                  } @else {
+                    {{ etapeEnModification() !== null ? 'Enregistrer les modifications' : 'Ajouter l’étape' }}
+                  }
+
+                </button>
+
+                <button
+                  type="button"
+                  (click)="reinitialiserFormulaireEtape()"
+                  class="btn-secondaire">
+                  Annuler
+                </button>
+              </div>
+
+            </div>
+          }
+
+          <!-- Liste des étapes -->
+          <div class="mt-6 space-y-3">
+
+            @for (etape of projetGuide()?.etapes ?? []; track etape.id) {
+              <div class="rounded-2xl border border-dara-border p-4 flex items-start gap-4">
+
+            <span class="w-9 h-9 rounded-full bg-dara-primary-light text-dara-primary font-bold flex items-center justify-center shrink-0">
+              {{ etape.ordre }}
+            </span>
+
+                <div class="flex-1 min-w-0">
+                  <p class="font-semibold text-dara-text">
+                    {{ etape.consigne }}
+                  </p>
+
+                  <p class="mt-1 text-sm text-dara-text-hint flex items-center gap-1">
+                    <mat-icon class="!text-base !w-4 !h-4">menu_book</mat-icon>
+                    {{ nomChapitre(etape.chapitre_id) }}
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-2">
+
+                  @if (etape.actif === false) {
+                    <span class="badge-inactif">Inactive</span>
+                  }
+
+                  <button
+                    type="button"
+                    class="interrupteur"
+                    [class.interrupteur-actif]="etape.actif !== false"
+                    [disabled]="enBasculeProjet('etapes-projet', etape.id)"
+                    [title]="etape.actif === false ? 'Activer l’étape' : 'Désactiver l’étape'"
+                    [attr.aria-label]="etape.actif === false ? 'Activer l’étape' : 'Désactiver l’étape'"
+                    (click)="basculerActifEtape(etape)">
+
+                    <span class="interrupteur-bouton"></span>
+                  </button>
+
+                  <button
+                    type="button"
+                    title="Modifier"
+                    (click)="ouvrirModificationEtape(etape)"
+                    class="btn-icone">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+
+                  <button
+                    type="button"
+                    title="Supprimer"
+                    (click)="supprimerEtape(etape.id)"
+                    class="btn-icone btn-icone-danger">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+
+                </div>
+              </div>
+
+            } @empty {
+              <p class="rounded-2xl bg-dara-bg p-4 text-sm text-dara-text-secondary">
+                Aucune étape n'a encore été ajoutée.
+              </p>
+            }
+
+          </div>
+
+          <!-- Pied du popup -->
+          <div class="mt-6 flex justify-end border-t border-dara-border pt-4">
+            <button
+              type="button"
+              (click)="fermerPopupEtapes()"
+              class="btn-secondaire">
+              Fermer
+            </button>
+          </div>
+
+        </div>
+      </div>
+    }
+
   }
 
   <!-- ÉTAPE 4 : VÉRIFICATION (et soumission pour un brouillon ou un cours refusé) -->

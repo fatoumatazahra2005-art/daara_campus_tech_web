@@ -47,8 +47,8 @@ export class ProjetGuideService {
   }
 
   // Supprimer un projet guidé
-  supprimerProjet(projetId: number): Observable<void> {
-    return this.http.delete<void>(
+  supprimerProjet(projetId: number): Observable<any> {
+    return this.http.delete<any>(
       `${this.apiUrl}/projets-guides/${projetId}`
     );
   }
@@ -79,6 +79,37 @@ export class ProjetGuideService {
   supprimerEtape(etapeId: number): Observable<void> {
     return this.http.delete<void>(
       `${this.apiUrl}/etapes/${etapeId}`
+    );
+  }
+  // Activer un projet guidé
+  activerProjetGuide(projetId: number): Observable<any> {
+    return this.http.patch(
+      `${this.apiUrl}/projets-guides/${projetId}/activer`,
+      {}
+    );
+  }
+
+// Désactiver un projet guidé
+  desactiverProjetGuide(projetId: number): Observable<any> {
+    return this.http.patch(
+      `${this.apiUrl}/projets-guides/${projetId}/desactiver`,
+      {}
+    );
+  }
+
+// Activer une étape
+  activerEtape(etapeId: number): Observable<any> {
+    return this.http.patch(
+      `${this.apiUrl}/etapes/${etapeId}/activer`,
+      {}
+    );
+  }
+
+// Désactiver une étape
+  desactiverEtape(etapeId: number): Observable<any> {
+    return this.http.patch(
+      `${this.apiUrl}/etapes/${etapeId}/desactiver`,
+      {}
     );
   }
 }

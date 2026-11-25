@@ -15,10 +15,9 @@ import { Module, ModuleRequest } from '../../../../core/models/module.model';
 import { Chapitre, ChapitreRequest } from '../../../../core/models/chapitre.model';
 import { CoursDetail } from '../../../../core/models/cours-detail.model';
 import { Bloc, BlocRequest } from '../../../../core/models/bloc.model';
-
 import { ProjetGuideService } from '../../../../core/services/projet-guide.service';
+import { EtapeProjetGuide } from '../../../../core/models/etape-projet-guide.model';
 import {
-  EtapeProjetGuide,
   ProjetGuide,
   ProjetGuideRequest,
 } from '../../../../core/models/projet-guide.model';
@@ -138,9 +137,15 @@ export class CreationCoursComponent implements OnInit {
   enregistrementQuestion = signal(false);
 
   propositionsOriginalesIds = signal<number[]>([]);
+  modeModificationProjet = signal(false);
+  enregistrementModificationProjet = signal(false);
+
+  projetEnModification = signal<ProjetGuide | null>(null);
 
   /** Information non bloquante (ex. cours publié en cours de modification). */
   messageInfo = signal('');
+  afficherPopupEtapes = signal(false);
+  afficherPopupProjet = signal(false);
 
   /** Statut du cours chargé (BROUILLON, REFUSE, PUBLIE…), null pour un nouveau cours. */
   statutCours = signal<string | null>(null);
@@ -1064,26 +1069,30 @@ export class CreationCoursComponent implements OnInit {
           this.blocsParChapitre.set(blocs);
 
           // Charger le projet guidé du cours (toujours avec un tableau d'étapes)
-          const projetBrut = donnees.projets_guides?.[0] ?? null;
-          const projet = projetBrut ? { ...projetBrut, etapes: projetBrut.etapes ?? [] } : null;
+          // Charger tous les projets guidés du cours
+          const projets: ProjetGuide[] = (donnees.projets_guides ?? []).map(projet => ({
+            ...projet,
+            etapes: projet.etapes ?? [],
+          }));
 
-          this.projetGuide.set(projet);
+// Enregistrer tous les projets
+          this.projetsGuides.set(projets);
 
-          if (projet !== null) {
-            this.nouveauProjet = {
-              titre: projet.titre,
-              description: projet.description ?? '',
-              image_resultat: projet.image_resultat,
-            };
-            this.afficherFormulaireProjet.set(false);
-          } else {
-            this.nouveauProjet = {
-              titre: '',
-              description: '',
-              image_resultat: null,
-            };
-            this.afficherFormulaireProjet.set(true);
-          }
+// Sélectionner le premier projet
+          const premierProjet = projets[0] ?? null;
+          this.projetGuide.set(premierProjet);
+
+// Préparer le formulaire
+          this.nouveauProjet = {
+            titre: '',
+            description: '',
+            image_resultat: null,
+          };
+
+          this.afficherFormulaireProjet.set(premierProjet === null);
+          this.afficherFormulaireEtape.set(false);
+          this.etapeEnModification.set(null);
+
 
           // Ne pas masquer le motif de refus ni l'information de publication.
           if (!this.messageErreur() && !this.messageInfo()) {
@@ -1560,24 +1569,64 @@ export class CreationCoursComponent implements OnInit {
     return this.bascule() === `${element}-${id}`;
   }
 
+
   basculerActifModule(module: Module): void {
     const actif = module.actif === false;
 
-    this.basculer('modules', module.id, actif, module.titre, () =>
-      this.modules.update((liste) => liste.map((m) => (m.id === module.id ? { ...m, actif } : m))),
-    );
+    this.basculer('modules', module.id, actif, module.titre, () => {
+
+      // Mettre à jour l'état du module.
+      this.modules.update((liste) =>
+        liste.map((m) =>
+          m.id === module.id ? { ...m, actif } : m
+        )
+      );
+
+      // Mettre à jour automatiquement tous les chapitres du module.
+      this.chapitresParModule.update((liste) => ({
+        ...liste,
+        [module.id]: (liste[module.id] ?? []).map((chapitre) => ({
+          ...chapitre,
+          actif,
+        })),
+      }));
+
+    });
   }
+
+
 
   basculerActifChapitre(idModule: number, chapitre: Chapitre): void {
     const actif = chapitre.actif === false;
 
-    this.basculer('chapitres', chapitre.id, actif, chapitre.titre, () =>
+    this.basculer('chapitres', chapitre.id, actif, chapitre.titre, () => {
+
+      // 1. Mettre à jour le chapitre.
+      const chapitresActualises = (this.chapitresParModule()[idModule] ?? []).map((c) =>
+        c.id === chapitre.id ? { ...c, actif } : c
+      );
+
       this.chapitresParModule.update((liste) => ({
         ...liste,
-        [idModule]: (liste[idModule] ?? []).map((c) => (c.id === chapitre.id ? { ...c, actif } : c)),
-      })),
-    );
+        [idModule]: chapitresActualises,
+      }));
+
+      // 2. Vérifier si au moins un chapitre est actif.
+      const possedeChapitreActif = chapitresActualises.some(
+        (c) => c.actif !== false
+      );
+
+      // 3. Synchroniser l'état du module.
+      this.modules.update((liste) =>
+        liste.map((m) =>
+          m.id === idModule
+            ? { ...m, actif: possedeChapitreActif }
+            : m
+        )
+      );
+    });
   }
+
 
   basculerActifQuiz(): void {
     const id = this.quizId();
@@ -1618,6 +1667,10 @@ export class CreationCoursComponent implements OnInit {
   // PROJET GUIDÉ
   // =====================================================
 
+  // PROJETS GUIDÉS
+  projetsGuides = signal<ProjetGuide[]>([]);
+
+// Projet actuellement sélectionné
   projetGuide = signal<ProjetGuide | null>(null);
 
   afficherFormulaireProjet = signal(true);
@@ -1673,14 +1726,35 @@ export class CreationCoursComponent implements OnInit {
       .creerProjet(idCours, donnees)
       .pipe(finalize(() => this.enregistrementProjet.set(false)))
       .subscribe({
-        next: (response) => {
-          // Le backend ne renvoie pas les étapes d'un projet tout juste créé.
-          this.projetGuide.set({ ...response.data, etapes: response.data.etapes ?? [] });
-          this.afficherFormulaireProjet.set(false);
+          next: (response) => {
+            // Le backend ne renvoie pas toujours les étapes à la création.
+            const nouveauProjet: ProjetGuide = {
+              ...response.data,
+              etapes: response.data.etapes ?? [],
+            };
 
-          this.messageSucces.set('Projet guidé créé avec succès.');
-          this.messageErreur.set('');
-        },
+            // Ajouter le projet sans remplacer les projets existants.
+            this.projetsGuides.update(projets => [
+              ...projets,
+              nouveauProjet,
+            ]);
+
+            // Sélectionner automatiquement le projet qui vient d'être créé.
+            this.projetGuide.set(nouveauProjet);
+
+            this.afficherFormulaireProjet.set(false);
+            this.afficherPopupProjet.set(false);
+
+            // Réinitialiser le formulaire pour une prochaine création.
+            this.nouveauProjet = {
+              titre: '',
+              description: '',
+              image_resultat: null,
+            };
+
+            this.messageSucces.set('Projet guidé créé avec succès.');
+            this.messageErreur.set('');
+          },
         error: (error) => {
           console.error('Erreur création projet guidé :', error);
           this.messageErreur.set(texteErreur(error));
@@ -1892,4 +1966,300 @@ export class CreationCoursComponent implements OnInit {
       etapesProjet: this.projetGuide()?.etapes?.length ?? 0,
     };
   });
+  basculerActifProjetGuide(): void {
+    const projet = this.projetGuide();
+
+    if (!projet || this.bascule()) return;
+
+    const actif = projet.actif === false;
+// Un projet doit posséder au moins une étape pour être activé.
+    if (actif && (projet.etapes?.length ?? 0) === 0) {
+      this.messageErreur.set(
+        'Impossible d’activer ce projet guidé : ajoutez au moins une étape.'
+      );
+      return;
+    }
+
+    if (!this.confirmerSiPublie(actif, projet.titre)) return;
+
+    this.bascule.set(`projets-guides-${projet.id}`);
+    this.messageErreur.set('');
+    this.messageSucces.set('');
+
+
+    const requete = actif
+      ? this.projetGuideService.activerProjetGuide(projet.id)
+      : this.projetGuideService.desactiverProjetGuide(projet.id);
+
+    requete
+      .pipe(finalize(() => this.bascule.set(null)))
+      .subscribe({
+        next: () => {
+          this.projetGuide.update(projetActuel => {
+            if (!projetActuel) return null;
+
+            return {
+              ...projetActuel,
+              actif,
+              etapes: projetActuel.etapes.map(etape => ({
+                ...etape,
+                actif
+              }))
+            };
+          });
+
+          this.apresModificationActivationProjet(actif, projet.titre);
+        },
+        error: error => {
+          console.error('Erreur activation du projet :', error);
+          this.messageErreur.set(texteErreur(error));
+        }
+      });
+  }
+  basculerActifEtape(etape: EtapeProjetGuide): void {
+    const projet = this.projetGuide();
+
+    if (!projet || this.bascule()) return;
+
+    const actif = etape.actif === false;
+
+    if (!this.confirmerSiPublie(actif, etape.consigne)) return;
+
+    this.bascule.set(`etapes-projet-${etape.id}`);
+    this.messageErreur.set('');
+    this.messageSucces.set('');
+
+    const requete = actif
+      ? this.projetGuideService.activerEtape(etape.id)
+      : this.projetGuideService.desactiverEtape(etape.id);
+
+    requete
+      .pipe(finalize(() => this.bascule.set(null)))
+      .subscribe({
+        next: () => {
+          this.projetGuide.update(projetActuel => {
+            if (!projetActuel) return null;
+
+            const etapes = projetActuel.etapes.map(element =>
+              element.id === etape.id
+                ? { ...element, actif }
+                : element
+            );
+
+            return {
+              ...projetActuel,
+              etapes,
+              actif: actif || etapes.some(element => element.actif)
+            };
+          });
+
+          this.apresModificationActivationProjet(actif, etape.consigne);
+        },
+        error: error => {
+          console.error('Erreur activation de l’étape :', error);
+          this.messageErreur.set(texteErreur(error));
+        }
+      });
+  }
+
+  selectionnerProjet(projet: ProjetGuide): void {
+    this.projetGuide.set(projet);
+
+    this.modeModificationProjet.set(false);
+    this.projetEnModification.set(null);
+
+    this.afficherFormulaireProjet.set(false);
+    this.afficherPopupProjet.set(false);
+  }
+  private apresModificationActivationProjet(actif: boolean, nom: string): void {
+    if (this.estPublie()) {
+      this.statutCours.set('EN_ATTENTE_VALIDATION');
+      this.enRevalidation.set(true);
+
+      this.messageInfo.set(
+        'Le cours est repassé en validation. Vous pouvez continuer à le modifier jusqu’à la décision de l’administration.'
+      );
+    }
+
+    this.messageSucces.set(
+      actif
+        ? `« ${nom} » est de nouveau actif.`
+        : `« ${nom} » est désactivé.`
+    );
+  }
+  enBasculeProjet(type: 'projets-guides' | 'etapes-projet', id: number): boolean {
+    return this.bascule() === `${type}-${id}`;
+  }
+
+  // Préparer la modification d'un projet
+  preparerModificationProjet(projet: ProjetGuide): void {
+    this.projetGuide.set(projet);
+    this.projetEnModification.set(projet);
+
+    this.nouveauProjet = {
+      titre: projet.titre,
+      description: projet.description ?? '',
+      image_resultat: projet.image_resultat,
+    };
+
+    this.modeModificationProjet.set(true);
+    this.afficherFormulaireProjet.set(true);
+    this.afficherPopupProjet.set(true);
+  }
+
+// Annuler la modification
+  annulerModificationProjet(): void {
+    this.modeModificationProjet.set(false);
+    this.projetEnModification.set(null);
+
+    this.nouveauProjet = {
+      titre: '',
+      description: '',
+      image_resultat: null,
+    };
+
+    this.afficherFormulaireProjet.set(false);
+    this.afficherPopupProjet.set(false);
+  }
+
+// Enregistrer les modifications
+  enregistrerModificationProjet(): void {
+    const projet = this.projetEnModification();
+
+    if (projet === null) {
+      return;
+    }
+
+    if (!this.nouveauProjet.titre.trim()) {
+      this.messageErreur.set('Le titre du projet est obligatoire.');
+      return;
+    }
+
+    const donnees: ProjetGuideRequest = {
+      titre: this.nouveauProjet.titre.trim(),
+      description: this.nouveauProjet.description.trim(),
+      image_resultat: this.nouveauProjet.image_resultat,
+    };
+
+    this.enregistrementModificationProjet.set(true);
+    this.messageErreur.set('');
+
+    this.projetGuideService
+      .modifierProjet(projet.id, donnees)
+      .pipe(finalize(() => this.enregistrementModificationProjet.set(false)))
+      .subscribe({
+        next: (response) => {
+          const projetModifie: ProjetGuide = {
+            ...response.data,
+            etapes: response.data.etapes ?? projet.etapes ?? [],
+          };
+
+          this.projetsGuides.update(projets =>
+            projets.map(p => p.id === projetModifie.id ? projetModifie : p)
+          );
+
+          this.projetGuide.set(projetModifie);
+          this.projetEnModification.set(null);
+          this.modeModificationProjet.set(false);
+          this.afficherFormulaireProjet.set(false);
+          this.afficherPopupProjet.set(false);
+
+          this.messageSucces.set('Projet guidé modifié avec succès.');
+          this.messageErreur.set('');
+        },
+        error: (error) => {
+          console.error('Erreur modification projet guidé :', error);
+          this.messageErreur.set(texteErreur(error));
+        },
+      });
+  }
+
+// Supprimer un projet
+  supprimerProjet(projet: ProjetGuide): void {
+    const confirmation = confirm(
+      `Voulez-vous vraiment supprimer ou désactiver le projet "${projet.titre}" ?`
+    );
+
+    if (!confirmation) {
+      return;
+    }
+
+    this.projetGuideService.supprimerProjet(projet.id).subscribe({
+      next: (response) => {
+
+        if (response.action === 'supprime') {
+
+
+          const projetsRestants = this.projetsGuides().filter(
+            p => p.id !== projet.id
+          );
+
+          this.projetsGuides.set(projetsRestants);
+
+          const projetSuivant = projetsRestants[0] ?? null;
+          this.projetGuide.set(projetSuivant);
+          this.afficherPopupProjet.set(false);
+          this.afficherPopupEtapes.set(false);
+
+          this.afficherFormulaireProjet.set(projetSuivant === null);
+
+          this.messageSucces.set('Projet guidé supprimé avec succès.');
+
+        } else {
+
+          const projetDesactive: ProjetGuide = {
+            ...projet,
+            actif: false,
+            etapes: projet.etapes.map(etape => ({
+              ...etape,
+              actif: false,
+            })),
+          };
+
+          this.projetsGuides.update(projets =>
+            projets.map(p => p.id === projet.id ? projetDesactive : p)
+          );
+
+          this.projetGuide.set(projetDesactive);
+
+          this.afficherFormulaireProjet.set(false);
+
+          this.messageSucces.set('Projet guidé désactivé avec succès.');
+        }
+
+        this.messageErreur.set('');
+      },
+
+      error: (error) => {
+        console.error('Erreur suppression projet guidé :', error);
+        this.messageErreur.set(texteErreur(error));
+      },
+    });
+  }
+  ouvrirNouveauProjet(): void {
+    this.projetGuide.set(null);
+    this.projetEnModification.set(null);
+    this.modeModificationProjet.set(false);
+
+    this.nouveauProjet = {
+      titre: '',
+      description: '',
+      image_resultat: null,
+    };
+
+    this.afficherFormulaireProjet.set(true);
+    this.afficherPopupProjet.set(true);
+
+    this.afficherFormulaireEtape.set(false);
+    this.etapeEnModification.set(null);
+  }
+  ouvrirPopupEtapes(projet: ProjetGuide): void {
+    this.selectionnerProjet(projet);
+    this.afficherPopupEtapes.set(true);
+  }
+
+  fermerPopupEtapes(): void {
+    this.afficherPopupEtapes.set(false);
+    this.reinitialiserFormulaireEtape();
+  }
 }
