@@ -591,6 +591,18 @@
               <mat-icon>close</mat-icon>
             </button>
           </div>
+          <!-- Messages -->
+          @if (messageErreur()) {
+            <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {{ messageErreur() }}
+            </div>
+          }
+
+          @if (messageSucces()) {
+            <div class="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+              {{ messageSucces() }}
+            </div>
+          }
 
           <div class="space-y-4">
             <label class="block">
@@ -691,6 +703,18 @@
           <p class="mb-4 text-sm text-dara-text-secondary">
             Chaque étape doit être associée à un chapitre actif du cours.
           </p>
+          <!-- Messages -->
+          @if (messageErreur()) {
+            <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {{ messageErreur() }}
+            </div>
+          }
+
+          @if (messageSucces()) {
+            <div class="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+              {{ messageSucces() }}
+            </div>
+          }
 
           <!-- Bouton Ajouter une étape -->
           @if (!afficherFormulaireEtape()) {
@@ -797,16 +821,36 @@
             </div>
           }
 
-          <!-- Liste des étapes -->
-          <div class="mt-6 space-y-3">
 
+          <!-- Liste des étapes avec glisser-déposer -->
+
+          <!-- Liste des étapes avec glisser-déposer -->
+          <div
+            class="mt-6 space-y-3"
+            cdkDropList
+            [cdkDropListData]="projetGuide()?.etapes ?? []"
+            (cdkDropListDropped)="deplacerEtape($event)"
+          >
             @for (etape of projetGuide()?.etapes ?? []; track etape.id) {
-              <div class="rounded-2xl border border-dara-border p-4 flex items-start gap-4">
+              <div
+                cdkDrag
+                class="rounded-2xl border border-dara-border bg-dara-surface p-4 flex items-start gap-4"
+              >
+                <!-- Poignée de déplacement -->
+                <div
+                  cdkDragHandle
+                  class="cursor-grab active:cursor-grabbing text-dara-text-hint hover:text-dara-primary pt-1"
+                  title="Maintenir pour déplacer"
+                >
+                  <mat-icon>drag_indicator</mat-icon>
+                </div>
 
-            <span class="w-9 h-9 rounded-full bg-dara-primary-light text-dara-primary font-bold flex items-center justify-center shrink-0">
-              {{ etape.ordre }}
-            </span>
+                <!-- Numéro -->
+                <span class="w-9 h-9 rounded-full bg-dara-primary-light text-dara-primary font-bold flex items-center justify-center shrink-0">
+        {{ etape.ordre }}
+      </span>
 
+                <!-- Informations -->
                 <div class="flex-1 min-w-0">
                   <p class="font-semibold text-dara-text">
                     {{ etape.consigne }}
@@ -818,8 +862,8 @@
                   </p>
                 </div>
 
+                <!-- Actions -->
                 <div class="flex items-center gap-2">
-
                   @if (etape.actif === false) {
                     <span class="badge-inactif">Inactive</span>
                   }
@@ -831,8 +875,8 @@
                     [disabled]="enBasculeProjet('etapes-projet', etape.id)"
                     [title]="etape.actif === false ? 'Activer l’étape' : 'Désactiver l’étape'"
                     [attr.aria-label]="etape.actif === false ? 'Activer l’étape' : 'Désactiver l’étape'"
-                    (click)="basculerActifEtape(etape)">
-
+                    (click)="basculerActifEtape(etape)"
+                  >
                     <span class="interrupteur-bouton"></span>
                   </button>
 
@@ -840,7 +884,8 @@
                     type="button"
                     title="Modifier"
                     (click)="ouvrirModificationEtape(etape)"
-                    class="btn-icone">
+                    class="btn-icone"
+                  >
                     <mat-icon>edit</mat-icon>
                   </button>
 
@@ -848,20 +893,37 @@
                     type="button"
                     title="Supprimer"
                     (click)="supprimerEtape(etape.id)"
-                    class="btn-icone btn-icone-danger">
+                    class="btn-icone btn-icone-danger"
+                  >
                     <mat-icon>delete</mat-icon>
                   </button>
-
                 </div>
               </div>
-
             } @empty {
               <p class="rounded-2xl bg-dara-bg p-4 text-sm text-dara-text-secondary">
                 Aucune étape n'a encore été ajoutée.
               </p>
             }
-
           </div>
+          <!-- Enregistrer le nouvel ordre -->
+          @if (ordreEtapesModifie()) {
+            <div class="mt-5 flex justify-end">
+              <button
+                type="button"
+                (click)="enregistrerOrdreEtapes()"
+                [disabled]="enregistrementOrdreEtapes()"
+                class="btn-primaire"
+              >
+                <mat-icon>save</mat-icon>
+
+                {{ enregistrementOrdreEtapes()
+                ? 'Enregistrement...'
+                : 'Enregistrer le nouvel ordre' }}
+              </button>
+            </div>
+          }
+
+
 
           <!-- Pied du popup -->
           <div class="mt-6 flex justify-end border-t border-dara-border pt-4">

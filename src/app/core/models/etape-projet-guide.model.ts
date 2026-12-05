@@ -23,3 +23,9 @@ export interface EtapeRequest {
 export interface EtapeProjetGuideResponse {
   data: EtapeProjetGuide;
 }
+export interface ReordonnerEtapesRequest {
+  etapes: {
+    id: number;
+    ordre: number;
+  }[];
+}

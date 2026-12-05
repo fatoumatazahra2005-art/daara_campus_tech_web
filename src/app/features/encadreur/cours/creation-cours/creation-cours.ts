@@ -9,6 +9,13 @@ import { finalize, forkJoin, Observable, switchMap } from 'rxjs';
 import { messageErreur as texteErreur } from '../../../../core/interceptors/error.interceptor';
 import { CoursService } from '../../../../core/services/cours';
 import { TechnologieService } from '../../../../core/services/technologie';
+import {
+  CdkDragDrop,
+  CdkDrag,
+  CdkDropList,
+  CdkDragHandle,
+  moveItemInArray,
+} from '@angular/cdk/drag-drop';
 
 import { Technologie } from '../../../../core/models/technologie.model';
 import { Module, ModuleRequest } from '../../../../core/models/module.model';
@@ -16,7 +23,10 @@ import { Chapitre, ChapitreRequest } from '../../../../core/models/chapitre.mode
 import { CoursDetail } from '../../../../core/models/cours-detail.model';
 import { Bloc, BlocRequest } from '../../../../core/models/bloc.model';
 import { ProjetGuideService } from '../../../../core/services/projet-guide.service';
-import { EtapeProjetGuide } from '../../../../core/models/etape-projet-guide.model';
+import {
+  EtapeProjetGuide,
+  ReordonnerEtapesRequest,
+} from '../../../../core/models/etape-projet-guide.model';
 import {
   ProjetGuide,
   ProjetGuideRequest,
@@ -54,6 +64,9 @@ import { urlStockage } from '../../../../core/utils/url-stockage';
     BlocItem,
     BlocFormComponent,
     QuizModalComponent,
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
   ],
   templateUrl: './creation-cours.html',
   styleUrl: './creation-cours.css',
@@ -615,12 +628,31 @@ export class CreationCoursComponent implements OnInit {
   // SUPPRIMER UN MODULE
   // =====================================================
 
+
   supprimerModule(idModule: number): void {
+    const module = this.modules().find(m => m.id === idModule);
+
+    if (!module) return;
+
+    // Cours déjà publié : désactivation uniquement.
+    if (this.estEnLigne()) {
+      if (module.actif === false) {
+        this.messageInfo.set('Ce module est déjà désactivé.');
+        return;
+      }
+
+      this.basculerActifModule(module);
+      return;
+    }
+
+    // Cours jamais publié : suppression réelle.
     if (!confirm('Voulez-vous vraiment supprimer ce module ?')) return;
 
     this.moduleService.supprimerModule(idModule).subscribe({
       next: () => {
-        this.modules.update((liste) => liste.filter((module) => module.id !== idModule));
+        this.modules.update(liste =>
+          liste.filter(m => m.id !== idModule)
+        );
 
         const nouveauxChapitres = { ...this.chapitresParModule() };
         const chapitresSupprimes = nouveauxChapitres[idModule] ?? [];
@@ -630,20 +662,22 @@ export class CreationCoursComponent implements OnInit {
 
         const nouveauxBlocs = { ...this.blocsParChapitre() };
 
-        chapitresSupprimes.forEach((chapitre) => {
+        chapitresSupprimes.forEach(chapitre => {
           delete nouveauxBlocs[chapitre.id];
         });
 
         this.blocsParChapitre.set(nouveauxBlocs);
 
         this.messageSucces.set('Module supprimé avec succès.');
+        this.messageErreur.set('');
       },
-      error: (error) => {
+      error: error => {
         console.error('Erreur suppression module :', error);
         this.messageErreur.set(texteErreur(error));
       },
     });
   }
+
 
   // =====================================================
   // AJOUTER UN CHAPITRE
@@ -769,14 +803,34 @@ export class CreationCoursComponent implements OnInit {
   // SUPPRIMER UN CHAPITRE
   // =====================================================
 
+
   supprimerChapitre(idModule: number, idChapitre: number): void {
+    const chapitre = (this.chapitresParModule()[idModule] ?? [])
+      .find(c => c.id === idChapitre);
+
+    if (!chapitre) return;
+
+    // Cours déjà publié : désactivation uniquement.
+    if (this.estEnLigne()) {
+      if (chapitre.actif === false) {
+        this.messageInfo.set('Ce chapitre est déjà désactivé.');
+        return;
+      }
+
+      this.basculerActifChapitre(idModule, chapitre);
+      return;
+    }
+
+    // Cours jamais publié : suppression réelle.
     if (!confirm('Voulez-vous vraiment supprimer ce chapitre ?')) return;
 
     this.chapitreService.supprimerChapitre(idChapitre).subscribe({
       next: () => {
-        this.chapitresParModule.update((liste) => ({
+        this.chapitresParModule.update(liste => ({
           ...liste,
-          [idModule]: (liste[idModule] ?? []).filter((chapitre) => chapitre.id !== idChapitre),
+          [idModule]: (liste[idModule] ?? []).filter(
+            c => c.id !== idChapitre
+          ),
         }));
 
         const blocs = { ...this.blocsParChapitre() };
@@ -784,13 +838,15 @@ export class CreationCoursComponent implements OnInit {
         this.blocsParChapitre.set(blocs);
 
         this.messageSucces.set('Chapitre supprimé avec succès.');
+        this.messageErreur.set('');
       },
-      error: (error) => {
+      error: error => {
         console.error('Erreur suppression chapitre :', error);
         this.messageErreur.set(texteErreur(error));
       },
     });
   }
+
 
   // =====================================================
   // AJOUTER UN BLOC
@@ -1523,7 +1579,7 @@ export class CreationCoursComponent implements OnInit {
 
   /** Cours publié : la première modification le renverra en validation (règle 1). */
   private confirmerSiPublie(actif: boolean, nom: string): boolean {
-    if (!this.estPublie()) return true;
+    if (!this.estEnLigne()) return true;
 
     return confirm(
       `${actif ? 'Réactiver' : 'Désactiver'} « ${nom} » ?\n\n` +
@@ -1547,7 +1603,7 @@ export class CreationCoursComponent implements OnInit {
           apres();
 
           // Règle 1 : un cours publié modifié repasse en validation, et reste modifiable (revalidation).
-          if (this.estPublie()) {
+          if (this.estEnLigne()) {
             this.statutCours.set('EN_ATTENTE_VALIDATION');
             this.enRevalidation.set(true);
             this.messageInfo.set(
@@ -1670,6 +1726,7 @@ export class CreationCoursComponent implements OnInit {
   // PROJETS GUIDÉS
   projetsGuides = signal<ProjetGuide[]>([]);
 
+
 // Projet actuellement sélectionné
   projetGuide = signal<ProjetGuide | null>(null);
 
@@ -1695,6 +1752,10 @@ export class CreationCoursComponent implements OnInit {
   };
 
   enregistrementEtape = signal(false);
+
+  ordreEtapesModifie = signal(false);
+
+  enregistrementOrdreEtapes = signal(false);
 
   // =====================================================
   // CRÉER UN PROJET GUIDÉ
@@ -1798,21 +1859,20 @@ export class CreationCoursComponent implements OnInit {
       .ajouterEtape(projet.id, donnees)
       .pipe(finalize(() => this.enregistrementEtape.set(false)))
       .subscribe({
-        next: (response) => {
-          this.projetGuide.update((projetActuel) => {
-            if (projetActuel === null) return null;
-
-            return {
-              ...projetActuel,
-              etapes: [...(projetActuel.etapes ?? []), response.data],
+          next: (response) => {
+            const projetActualise: ProjetGuide = {
+              ...projet,
+              etapes: [...(projet.etapes ?? []), response.data],
             };
-          });
 
-          this.reinitialiserFormulaireEtape();
+            // Synchroniser le projet sélectionné et la liste des cartes
+            this.synchroniserProjet(projetActualise);
 
-          this.messageSucces.set('Étape ajoutée avec succès.');
-          this.messageErreur.set('');
-        },
+            this.reinitialiserFormulaireEtape();
+
+            this.messageSucces.set('Étape ajoutée avec succès.');
+            this.messageErreur.set('');
+          },
         error: (error) => {
           console.error('Erreur ajout étape :', error);
           this.messageErreur.set(texteErreur(error));
@@ -1920,14 +1980,20 @@ export class CreationCoursComponent implements OnInit {
 
     this.projetGuideService.supprimerEtape(idEtape).subscribe({
       next: () => {
-        this.projetGuide.update((projet) => {
-          if (projet === null) return null;
+        const projetActuel = this.projetGuide();
 
-          return {
-            ...projet,
-            etapes: (projet.etapes ?? []).filter((etape) => etape.id !== idEtape),
-          };
-        });
+        if (!projetActuel) return;
+
+        // Créer le projet sans l'étape supprimée
+        const projetActualise: ProjetGuide = {
+          ...projetActuel,
+          etapes: (projetActuel.etapes ?? []).filter(
+            (etape) => etape.id !== idEtape
+          ),
+        };
+
+        // Synchroniser le projet sélectionné et la liste des cartes
+        this.synchroniserProjet(projetActualise);
 
         this.messageSucces.set('Étape supprimée avec succès.');
         this.messageErreur.set('');
@@ -1938,6 +2004,93 @@ export class CreationCoursComponent implements OnInit {
       },
     });
   }
+
+  deplacerEtape(event: CdkDragDrop<EtapeProjetGuide[]>): void {
+    const projet = this.projetGuide();
+
+    if (!projet || !projet.etapes) {
+      return;
+    }
+
+    // Aucun changement de position
+    if (event.previousIndex === event.currentIndex) {
+      return;
+    }
+
+    // Copier les étapes pour ne pas modifier directement le signal
+    const etapesReordonnees = [...projet.etapes];
+
+    // Déplacer l'étape
+    moveItemInArray(
+      etapesReordonnees,
+      event.previousIndex,
+      event.currentIndex
+    );
+
+    // Recalculer les numéros d'ordre
+    const etapesActualisees = etapesReordonnees.map((etape, index) => ({
+      ...etape,
+      ordre: index + 1,
+    }));
+
+    // Mettre à jour le projet sélectionné et les cartes
+    const projetActualise: ProjetGuide = {
+      ...projet,
+      etapes: etapesActualisees,
+    };
+
+    this.synchroniserProjet(projetActualise);
+
+    // Signaler qu'il reste un ordre à enregistrer
+    this.ordreEtapesModifie.set(true);
+
+    this.messageErreur.set('');
+    this.messageSucces.set('');
+  }
+
+  enregistrerOrdreEtapes(): void {
+    const projet = this.projetGuide();
+
+    if (
+      !projet ||
+      !projet.etapes ||
+      !this.ordreEtapesModifie() ||
+      this.enregistrementOrdreEtapes()
+    ) {
+      return;
+    }
+
+    const donnees: ReordonnerEtapesRequest = {
+      etapes: projet.etapes.map((etape, index) => ({
+        id: etape.id,
+        ordre: index + 1,
+      })),
+    };
+
+    this.enregistrementOrdreEtapes.set(true);
+    this.messageErreur.set('');
+    this.messageSucces.set('');
+
+    this.projetGuideService
+      .reordonnerEtapes(projet.id, donnees)
+      .subscribe({
+        next: () => {
+          this.ordreEtapesModifie.set(false);
+          this.messageSucces.set(
+            'L’ordre des étapes a été enregistré avec succès.'
+          );
+          this.enregistrementOrdreEtapes.set(false);
+        },
+        error: (erreur) => {
+          this.messageErreur.set(
+            erreur?.error?.message ?? 'Une erreur est survenue lors de la réorganisation des étapes.'
+          );
+          this.enregistrementOrdreEtapes.set(false);
+        },
+      });
+  }
+
+
 
   nomChapitre(chapitreId: number): string {
     for (const chapitres of Object.values(this.chapitresParModule())) {
@@ -1972,7 +2125,8 @@ export class CreationCoursComponent implements OnInit {
     if (!projet || this.bascule()) return;
 
     const actif = projet.actif === false;
-// Un projet doit posséder au moins une étape pour être activé.
+
+    // Un projet doit posséder au moins une étape pour être activé.
     if (actif && (projet.etapes?.length ?? 0) === 0) {
       this.messageErreur.set(
         'Impossible d’activer ce projet guidé : ajoutez au moins une étape.'
@@ -1986,7 +2140,6 @@ export class CreationCoursComponent implements OnInit {
     this.messageErreur.set('');
     this.messageSucces.set('');
 
-
     const requete = actif
       ? this.projetGuideService.activerProjetGuide(projet.id)
       : this.projetGuideService.desactiverProjetGuide(projet.id);
@@ -1995,18 +2148,16 @@ export class CreationCoursComponent implements OnInit {
       .pipe(finalize(() => this.bascule.set(null)))
       .subscribe({
         next: () => {
-          this.projetGuide.update(projetActuel => {
-            if (!projetActuel) return null;
+          const projetActualise: ProjetGuide = {
+            ...projet,
+            actif,
+            etapes: (projet.etapes ?? []).map(etape => ({
+              ...etape,
+              actif
+            }))
+          };
 
-            return {
-              ...projetActuel,
-              actif,
-              etapes: projetActuel.etapes.map(etape => ({
-                ...etape,
-                actif
-              }))
-            };
-          });
+          this.synchroniserProjet(projetActualise);
 
           this.apresModificationActivationProjet(actif, projet.titre);
         },
@@ -2037,21 +2188,22 @@ export class CreationCoursComponent implements OnInit {
       .pipe(finalize(() => this.bascule.set(null)))
       .subscribe({
         next: () => {
-          this.projetGuide.update(projetActuel => {
-            if (!projetActuel) return null;
+          const etapesActualisees = (projet.etapes ?? []).map(element =>
+            element.id === etape.id
+              ? { ...element, actif }
+              : element
+          );
 
-            const etapes = projetActuel.etapes.map(element =>
-              element.id === etape.id
-                ? { ...element, actif }
-                : element
-            );
+          const projetActualise: ProjetGuide = {
+            ...projet,
+            etapes: etapesActualisees,
 
-            return {
-              ...projetActuel,
-              etapes,
-              actif: actif || etapes.some(element => element.actif)
-            };
-          });
+            // Le projet reste actif tant qu'il possède au moins
+            // une étape active.
+            actif: etapesActualisees.some(element => element.actif !== false)
+          };
+
+          this.synchroniserProjet(projetActualise);
 
           this.apresModificationActivationProjet(actif, etape.consigne);
         },
@@ -2216,11 +2368,14 @@ export class CreationCoursComponent implements OnInit {
             })),
           };
 
-          this.projetsGuides.update(projets =>
-            projets.map(p => p.id === projet.id ? projetDesactive : p)
-          );
+          this.synchroniserProjet(projetDesactive);
 
           this.projetGuide.set(projetDesactive);
+          this.afficherPopupProjet.set(false);
+          this.afficherPopupEtapes.set(false);
+
+          this.modeModificationProjet.set(false);
+          this.projetEnModification.set(null);
 
           this.afficherFormulaireProjet.set(false);
 
@@ -2236,7 +2391,10 @@ export class CreationCoursComponent implements OnInit {
       },
     });
   }
+
   ouvrirNouveauProjet(): void {
+    this.messageErreur.set('');
+    this.messageSucces.set('');
     this.projetGuide.set(null);
     this.projetEnModification.set(null);
     this.modeModificationProjet.set(false);
@@ -2254,6 +2412,8 @@ export class CreationCoursComponent implements OnInit {
     this.etapeEnModification.set(null);
   }
   ouvrirPopupEtapes(projet: ProjetGuide): void {
+    this.messageErreur.set('');
+    this.messageSucces.set('');
     this.selectionnerProjet(projet);
     this.afficherPopupEtapes.set(true);
   }
@@ -2261,5 +2421,18 @@ export class CreationCoursComponent implements OnInit {
   fermerPopupEtapes(): void {
     this.afficherPopupEtapes.set(false);
     this.reinitialiserFormulaireEtape();
+  }
+  private synchroniserProjet(projetActualise: ProjetGuide): void {
+    // Actualiser le projet dans la liste des cartes.
+    this.projetsGuides.update(projets =>
+      projets.map(p =>
+        p.id === projetActualise.id ? projetActualise : p
+      )
+    );
+
+    // Actualiser également le projet sélectionné.
+    if (this.projetGuide()?.id === projetActualise.id) {
+      this.projetGuide.set(projetActualise);
+    }
   }
 }

@@ -3,14 +3,12 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-import {
-  ProjetGuideRequest,
-  ProjetGuideResponse
-} from '../models/projet-guide.model';
+import { ProjetGuideRequest, ProjetGuideResponse } from '../models/projet-guide.model';
 
 import {
   EtapeRequest,
-  EtapeProjetGuideResponse
+  EtapeProjetGuideResponse,
+  ReordonnerEtapesRequest,
 } from '../models/etape-projet-guide.model';
 
 import { environment } from '../../../../environments/environment';
@@ -110,6 +108,16 @@ export class ProjetGuideService {
     return this.http.patch(
       `${this.apiUrl}/etapes/${etapeId}/desactiver`,
       {}
+    );
+  }
+  // Réorganiser les étapes d'un projet guidé
+  reordonnerEtapes(
+    projetId: number,
+    donnees: ReordonnerEtapesRequest
+  ): Observable<any> {
+    return this.http.patch(
+      `${this.apiUrl}/projets-guides/${projetId}/etapes/reordonner`,
+      donnees
     );
   }
 }
