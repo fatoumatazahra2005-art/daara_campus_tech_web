@@ -1,4 +1,4 @@
-import { EtapeProjetGuide } from './etape-projet-guide.model';
+import { EtapeProjetGuide, EtapeRequest } from './etape-projet-guide.model';
 
 export interface ProjetGuide {
   id: number;
@@ -13,6 +13,9 @@ export interface ProjetGuideRequest {
   titre: string;
   description?: string | null;
   image_resultat?: string | null;
+}
+export interface CreerProjetGuideRequest extends ProjetGuideRequest {
+  etapes: EtapeRequest[];
 }
 
 export interface ProjetGuideResponse {

@@ -30,6 +30,7 @@ import {
 import {
   ProjetGuide,
   ProjetGuideRequest,
+  CreerProjetGuideRequest,
 } from '../../../../core/models/projet-guide.model';
 import { EtapeRequest } from '../../../../core/models/etape-projet-guide.model';
 import { PropositionService } from '../../../../core/services/proposition.service';
@@ -510,15 +511,11 @@ export class CreationCoursComponent implements OnInit {
 
     this.coursService.supprimerCours(id).subscribe({
       next: () => {
-        this.coursId.set(null);
-        this.modules.set([]);
-        this.chapitresParModule.set({});
-        this.blocsParChapitre.set({});
-        this.projetGuide.set(null);
+        this.reinitialiserFormulaireCours();
 
         this.messageSucces.set('Cours supprimé avec succès.');
-        this.messageErreur.set('');
-        this.etapeActuelle.set(1);
+        this.router.navigate(['/encadreur/cours/nouveau']);
+
       },
       error: (error) => {
         console.error('Erreur suppression cours :', error);
@@ -1143,6 +1140,12 @@ export class CreationCoursComponent implements OnInit {
             titre: '',
             description: '',
             image_resultat: null,
+            premiereEtape: {
+              consigne: '',
+              code_depart: '',
+              tests_attendus: '',
+              chapitre_id: null,
+            },
           };
 
           this.afficherFormulaireProjet.set(premierProjet === null);
@@ -1573,6 +1576,82 @@ export class CreationCoursComponent implements OnInit {
     };
   }
 
+  supprimerQuestion(question: any): void {
+    if (!confirm(`Voulez-vous vraiment supprimer la question « ${question.enonce} » ?`)) {
+      return;
+    }
+
+    this.questionService.supprimerQuestion(question.id).subscribe({
+      next: () => {
+        if (this.estEnLigne()) {
+          // Cours publié : conserver la question, mais la désactiver.
+          this.questionsQuiz.update((liste) =>
+            liste.map((q) =>
+              q.id === question.id ? { ...q, actif: false } : q
+            )
+          );
+
+          this.statutCours.set('EN_ATTENTE_VALIDATION');
+          this.enRevalidation.set(true);
+        } else {
+          // Cours jamais publié : retirer la question de la liste.
+          this.questionsQuiz.update((liste) =>
+            liste.filter((q) => q.id !== question.id)
+          );
+        }
+      },
+      error: (err) => {
+        this.messageErreur.set(texteErreur(err));
+      }
+    });
+  }
+
+  supprimerPropositionEnregistree(
+    question: any,
+    proposition: any
+  ): void {
+    if (!confirm('Voulez-vous vraiment supprimer cette proposition ?')) {
+      return;
+    }
+
+    this.propositionService.supprimerProposition(proposition.id).subscribe({
+      next: () => {
+        this.questionsQuiz.update((liste) =>
+          liste.map((q) => {
+            if (q.id !== question.id) {
+              return q;
+            }
+
+            return {
+              ...q,
+              propositions: this.estEnLigne()
+                ? q.propositions.map((p: any) =>
+                  p.id === proposition.id
+                    ? { ...p, actif: false }
+                    : p
+                )
+                : q.propositions.filter(
+                  (p: any) => p.id !== proposition.id
+                )
+            };
+          })
+        );
+
+        if (this.estEnLigne()) {
+          this.statutCours.set('EN_ATTENTE_VALIDATION');
+          this.enRevalidation.set(true);
+
+          this.messageInfo.set(
+            'Le cours est repassé en validation. Vous pouvez continuer à le modifier jusqu’à la décision de l’administration.'
+          );
+        }
+      },
+      error: (err) => {
+        this.messageErreur.set(texteErreur(err));
+      }
+    });
+  }
+
   // =====================================================
   // ACTIVER / DÉSACTIVER LE CONTENU (suppression logique)
   // =====================================================
@@ -1694,6 +1773,57 @@ export class CreationCoursComponent implements OnInit {
     this.basculer('quiz', id, actif, this.nouveauQuiz.titre || 'le quiz', () => this.quizActif.set(actif));
   }
 
+  supprimerQuiz(): void {
+    const id = this.quizId();
+
+    if (id === null) return;
+
+    const titre = this.nouveauQuiz.titre || 'ce quiz';
+
+    if (!confirm(`Voulez-vous vraiment supprimer le quiz « ${titre} » ?`)) {
+      return;
+    }
+
+    this.messageErreur.set('');
+    this.messageSucces.set('');
+
+    this.quizService.supprimerQuiz(id).subscribe({
+      next: () => {
+        if (this.estEnLigne()) {
+          // Cours déjà publié : conserver le quiz, mais le désactiver.
+          this.quizActif.set(false);
+
+          this.statutCours.set('EN_ATTENTE_VALIDATION');
+          this.enRevalidation.set(true);
+
+          this.messageInfo.set(
+            'Le cours est repassé en validation. Vous pouvez continuer à le modifier jusqu’à la décision de l’administration.'
+          );
+        } else {
+          // Cours jamais publié : suppression physique.
+          this.quizId.set(null);
+          this.quizActif.set(true);
+          this.questionsQuiz.set([]);
+
+          this.nouveauQuiz = {
+            titre: '',
+            mode: 'ENTRAINEMENT',
+            duree_limite: null,
+            seuil_reussite: 50,
+            xp_bonus: 0,
+          };
+        }
+
+        this.afficherModalQuiz.set(false);
+        this.messageSucces.set('Quiz supprimé avec succès.');
+      },
+      error: (error) => {
+        console.error('Erreur suppression quiz :', error);
+        this.messageErreur.set(texteErreur(error));
+      },
+    });
+  }
+
   basculerActifQuestion(question: any): void {
     const actif = question.actif === false;
 
@@ -1736,6 +1866,12 @@ export class CreationCoursComponent implements OnInit {
     titre: '',
     description: '',
     image_resultat: null as string | null,
+    premiereEtape: {
+      consigne: '',
+      code_depart: '',
+      tests_attendus: '',
+      chapitre_id: null as number | null,
+    },
   };
 
   enregistrementProjet = signal(false);
@@ -1761,6 +1897,7 @@ export class CreationCoursComponent implements OnInit {
   // CRÉER UN PROJET GUIDÉ
   // =====================================================
 
+
   creerProjet(): void {
     const idCours = this.coursId();
 
@@ -1774,10 +1911,31 @@ export class CreationCoursComponent implements OnInit {
       return;
     }
 
-    const donnees: ProjetGuideRequest = {
+    // Vérifier la première étape
+    if (!this.nouveauProjet.premiereEtape.consigne.trim()) {
+      this.messageErreur.set('La consigne de la première étape est obligatoire.');
+      return;
+    }
+
+    if (this.nouveauProjet.premiereEtape.chapitre_id === null) {
+      this.messageErreur.set('Sélectionnez le chapitre associé à la première étape.');
+      return;
+    }
+
+    // Préparer le projet avec sa première étape
+    const donnees: CreerProjetGuideRequest = {
       titre: this.nouveauProjet.titre.trim(),
       description: this.nouveauProjet.description.trim(),
       image_resultat: this.nouveauProjet.image_resultat,
+
+      etapes: [
+        {
+          consigne: this.nouveauProjet.premiereEtape.consigne.trim(),
+          code_depart: this.nouveauProjet.premiereEtape.code_depart.trim() || null,
+          tests_attendus: this.nouveauProjet.premiereEtape.tests_attendus.trim() || null,
+          chapitre_id: this.nouveauProjet.premiereEtape.chapitre_id,
+        },
+      ],
     };
 
     this.enregistrementProjet.set(true);
@@ -1787,41 +1945,44 @@ export class CreationCoursComponent implements OnInit {
       .creerProjet(idCours, donnees)
       .pipe(finalize(() => this.enregistrementProjet.set(false)))
       .subscribe({
-          next: (response) => {
-            // Le backend ne renvoie pas toujours les étapes à la création.
-            const nouveauProjet: ProjetGuide = {
-              ...response.data,
-              etapes: response.data.etapes ?? [],
-            };
+        next: (response) => {
+          const nouveauProjet: ProjetGuide = {
+            ...response.data,
+            etapes: response.data.etapes ?? [],
+          };
 
-            // Ajouter le projet sans remplacer les projets existants.
-            this.projetsGuides.update(projets => [
-              ...projets,
-              nouveauProjet,
-            ]);
+          this.projetsGuides.update(projets => [
+            ...projets,
+            nouveauProjet,
+          ]);
 
-            // Sélectionner automatiquement le projet qui vient d'être créé.
-            this.projetGuide.set(nouveauProjet);
+          this.projetGuide.set(nouveauProjet);
 
-            this.afficherFormulaireProjet.set(false);
-            this.afficherPopupProjet.set(false);
+          this.afficherFormulaireProjet.set(false);
+          this.afficherPopupProjet.set(false);
 
-            // Réinitialiser le formulaire pour une prochaine création.
-            this.nouveauProjet = {
-              titre: '',
-              description: '',
-              image_resultat: null,
-            };
+          this.nouveauProjet = {
+            titre: '',
+            description: '',
+            image_resultat: null,
+            premiereEtape: {
+              consigne: '',
+              code_depart: '',
+              tests_attendus: '',
+              chapitre_id: null,
+            },
+          };
 
-            this.messageSucces.set('Projet guidé créé avec succès.');
-            this.messageErreur.set('');
-          },
+          this.messageSucces.set('Projet guidé créé avec succès.');
+          this.messageErreur.set('');
+        },
         error: (error) => {
           console.error('Erreur création projet guidé :', error);
           this.messageErreur.set(texteErreur(error));
         },
       });
   }
+
 
   // =====================================================
   // AJOUTER UNE ÉTAPE
@@ -2252,6 +2413,12 @@ export class CreationCoursComponent implements OnInit {
       titre: projet.titre,
       description: projet.description ?? '',
       image_resultat: projet.image_resultat,
+      premiereEtape: {
+        consigne: '',
+        code_depart: '',
+        tests_attendus: '',
+        chapitre_id: null,
+      },
     };
 
     this.modeModificationProjet.set(true);
@@ -2268,6 +2435,12 @@ export class CreationCoursComponent implements OnInit {
       titre: '',
       description: '',
       image_resultat: null,
+      premiereEtape: {
+        consigne: '',
+        code_depart: '',
+        tests_attendus: '',
+        chapitre_id: null,
+      },
     };
 
     this.afficherFormulaireProjet.set(false);
@@ -2403,6 +2576,12 @@ export class CreationCoursComponent implements OnInit {
       titre: '',
       description: '',
       image_resultat: null,
+      premiereEtape: {
+        consigne: '',
+        code_depart: '',
+        tests_attendus: '',
+        chapitre_id: null,
+      },
     };
 
     this.afficherFormulaireProjet.set(true);
@@ -2435,4 +2614,118 @@ export class CreationCoursComponent implements OnInit {
       this.projetGuide.set(projetActualise);
     }
   }
+
+
+  private reinitialiserFormulaireCours(): void {
+    // Identité et informations générales du cours
+    this.coursId.set(null);
+    this.cours = {
+      titre: '',
+      description: '',
+      niveau: 'DEBUTANT',
+      langue: 'fr',
+      est_certifiant: false,
+      technologie_id: null,
+    };
+
+    this.imageCouverture = null;
+    this.apercuImage.set(null);
+
+    // Statut et publication
+    this.statutCours.set(null);
+    this.enRevalidation.set(false);
+    this.messageInfo.set('');
+
+    // Modules
+    this.modules.set([]);
+    this.modulesOuverts.set([]);
+    this.afficherFormulaireModule.set(false);
+    this.nouveauModule = { titre: '', description: '' };
+    this.moduleEnModification.set(null);
+    this.moduleModifie = { titre: '', description: '' };
+
+    // Chapitres
+    this.chapitresParModule.set({});
+    this.chapitresOuverts.set([]);
+    this.modulesAvecFormulaireChapitre.set([]);
+    this.nouveauChapitre = {
+      titre: '',
+      objectif: '',
+      prerequis: '',
+      duree_estimee: 0,
+      xp_recompense: 10,
+    };
+    this.chapitreEnModification.set(null);
+
+    // Blocs
+    this.blocsParChapitre.set({});
+    this.chapitrePourBloc.set(null);
+    this.blocEnModification.set(null);
+    this.afficherFormulaireTexte.set(null);
+    this.formulaireBloc = {
+      type_bloc: 'TEXTE',
+      contenu: '',
+      url_image: '',
+      alt: '',
+      code: '',
+      langage: 'javascript',
+    };
+
+    // Quiz et questions
+    this.afficherModalQuiz.set(false);
+    this.chapitreQuizSelectionne.set(null);
+    this.quizId.set(null);
+    this.quizActif.set(true);
+    this.questionsQuiz.set([]);
+    this.etapeModalQuiz.set(1);
+    this.afficherFormulaireQuestion.set(false);
+    this.questionEnModificationId.set(null);
+    this.propositionsOriginalesIds.set([]);
+    this.nouveauQuiz = {
+      titre: '',
+      mode: 'ENTRAINEMENT',
+      duree_limite: null,
+      seuil_reussite: 50,
+      xp_bonus: 0,
+    };
+    this.reinitialiserFormulaireQuestion();
+
+    // Projets guidés
+    this.projetsGuides.set([]);
+    this.projetGuide.set(null);
+    this.projetEnModification.set(null);
+    this.modeModificationProjet.set(false);
+    this.nouveauProjet = {
+      titre: '',
+      description: '',
+      image_resultat: null,
+      premiereEtape: {
+        consigne: '',
+        code_depart: '',
+        tests_attendus: '',
+        chapitre_id: null,
+      },
+    };
+    this.afficherFormulaireProjet.set(true);
+    this.afficherPopupProjet.set(false);
+    this.afficherPopupEtapes.set(false);
+
+    // Étapes du projet guidé
+    this.nouvelleEtape = {
+      consigne: '',
+      code_depart: '',
+      tests_attendus: '',
+      chapitre_id: null,
+    };
+    this.afficherFormulaireEtape.set(false);
+    this.etapeEnModification.set(null);
+    this.ordreEtapesModifie.set(false);
+
+    // Autres états
+    this.bascule.set(null);
+    this.etapeActuelle.set(1);
+    this.messageSucces.set('');
+    this.messageErreur.set('');
+  }
+
 }

@@ -41,6 +41,13 @@
                 <mat-icon>edit</mat-icon>
               </button>
             }
+            <button
+              type="button"
+              class="btn-modifier"
+              title="Supprimer la question"
+              (click)="supprimerQuestion.emit(question)">
+              <mat-icon>delete</mat-icon>
+            </button>
 
             <button
               type="button"
@@ -84,6 +91,13 @@
                   <span class="interrupteur-bouton"></span>
                 </button>
               }
+              <button
+                type="button"
+                class="btn-modifier"
+                title="Supprimer la proposition"
+                (click)="supprimerProposition.emit({ question: question, proposition: p })">
+                <mat-icon>delete</mat-icon>
+              </button>
             </li>
           }
         </ul>

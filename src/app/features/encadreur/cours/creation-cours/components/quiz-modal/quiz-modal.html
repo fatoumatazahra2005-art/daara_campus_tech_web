@@ -77,6 +77,15 @@
             >
               <span class="interrupteur-bouton"></span>
             </button>
+            <button
+              type="button"
+              class="btn-icone btn-icone-danger"
+              title="Supprimer le quiz"
+              aria-label="Supprimer le quiz"
+              (click)="supprimerQuiz.emit()"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
           </div>
         }
 
@@ -180,6 +189,8 @@
               (modifier)="modifierQuestion.emit($event)"
               (basculerQuestion)="basculerQuestion.emit($event)"
               (basculerProposition)="basculerProposition.emit($event)"
+              (supprimerQuestion)="supprimerQuestion.emit($event)"
+              (supprimerProposition)="supprimerPropositionEnregistree.emit($event)"
             />
           </div>
         }

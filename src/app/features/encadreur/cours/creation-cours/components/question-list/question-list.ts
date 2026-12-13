@@ -25,6 +25,8 @@ export class QuestionListComponent {
   @Output() modifier = new EventEmitter<Question>();
   @Output() basculerQuestion = new EventEmitter<Question>();
   @Output() basculerProposition = new EventEmitter<{ question: Question; proposition: any }>();
+  @Output() supprimerQuestion = new EventEmitter<Question>();
+  @Output() supprimerProposition = new EventEmitter<{ question: Question; proposition: any }>();
 
   readonly lettres = 'ABCDEFGHIJ';
 

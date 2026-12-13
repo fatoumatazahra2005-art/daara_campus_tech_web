@@ -59,8 +59,16 @@ export class QuizModalComponent {
   @Output() enregistrerQuestion = new EventEmitter<void>();
   @Output() modifierQuestion = new EventEmitter<any>();
 
+  // Suppression des éléments déjà enregistrés
+  @Output() supprimerQuestion = new EventEmitter<any>();
+  @Output() supprimerPropositionEnregistree = new EventEmitter<{
+    question: any;
+    proposition: any;
+  }>();
+
   // Activation / désactivation (suppression logique)
   @Output() basculerQuiz = new EventEmitter<void>();
+  @Output() supprimerQuiz = new EventEmitter<void>();
   @Output() basculerQuestion = new EventEmitter<any>();
   @Output() basculerProposition = new EventEmitter<{ question: any; proposition: any }>();
 

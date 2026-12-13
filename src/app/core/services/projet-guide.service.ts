@@ -3,7 +3,11 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-import { ProjetGuideRequest, ProjetGuideResponse } from '../models/projet-guide.model';
+import {
+  CreerProjetGuideRequest,
+  ProjetGuideRequest,
+  ProjetGuideResponse,
+} from '../models/projet-guide.model';
 
 import {
   EtapeRequest,
@@ -25,7 +29,7 @@ export class ProjetGuideService {
   // Créer un projet guidé
   creerProjet(
     coursId: number,
-    donnees: ProjetGuideRequest
+    donnees: CreerProjetGuideRequest
   ): Observable<ProjetGuideResponse> {
     return this.http.post<ProjetGuideResponse>(
       `${this.apiUrl}/cours/${coursId}/projets-guides`,

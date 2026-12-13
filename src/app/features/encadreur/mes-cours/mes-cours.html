@@ -1,25 +1,18 @@
 <!-- ============== En-tête ============== -->
 <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
-  <div>
-    <h2 class="text-2xl font-extrabold text-dara-text">Mes cours</h2>
-    <p class="text-dara-text-secondary mt-1">Retrouvez tous vos cours, quel que soit leur statut.</p>
-  </div>
+  <p class="text-dara-text-secondary mt-1">
+    Retrouvez tous vos cours, quel que soit leur statut.
+  </p>
 
-  <div class="flex items-center gap-3">
-    <label class="recherche">
-      <mat-icon>search</mat-icon>
-      <input
-        type="search"
-        placeholder="Rechercher un cours…"
-        [ngModel]="recherche()"
-        (ngModelChange)="recherche.set($event)"
-      />
-    </label>
-
-    <a routerLink="/encadreur/cours/nouveau" class="btn-primaire">
-      <mat-icon>add</mat-icon> <span class="hidden sm:inline">Nouveau cours</span>
-    </a>
-  </div>
+  <label class="recherche">
+    <mat-icon>search</mat-icon>
+    <input
+      type="search"
+      placeholder="Rechercher un cours…"
+      [ngModel]="recherche()"
+      (ngModelChange)="recherche.set($event)"
+    />
+  </label>
 </div>
 
 <!-- ============== Onglets ============== -->
