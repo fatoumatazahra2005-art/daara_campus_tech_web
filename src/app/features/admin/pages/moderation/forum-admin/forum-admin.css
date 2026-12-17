@@ -59,3 +59,41 @@
 .btn-masquer:hover { background: #fdecec; }
 
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.5rem; }
+
+
+.action-forum {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 8px;
+  color: #6a2fc0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: background 0.15s;
+}
+
+.action-forum:hover:not(:disabled) {
+  background: #ede4fb;
+}
+
+.action-forum:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.action-forum mat-icon {
+  width: 17px;
+  height: 17px;
+  font-size: 17px;
+}
+
+.action-active {
+  background: #ede4fb;
+  color: #2b1a5e;
+}
+
+.action-signaler {
+  color: #e5484d;
+}
+

@@ -65,18 +65,28 @@ export interface SujetAdmin {
   nb_signales: number;
 }
 
+
 export interface MessageAdmin {
   id: number;
   contenu: string;
   date_envoi: string | null;
+
+  // Votes
   nb_votes: number;
+  a_vote: boolean;
+  est_mon_message: boolean;
+
+  // Modération
   nb_signalements: number;
   signalements_en_attente: number;
   est_masque: boolean;
   date_masquage: string | null;
   masque_par: string | null;
+
+  // Auteur
   auteur: PersonneRole | null;
 }
+
 
 export const ROLES_FORUM: Record<string, { libelle: string; couleur: string; fond: string }> = {
   ADMIN: { libelle: 'Admin', couleur: '#FFFFFF', fond: '#2B1A5E' },

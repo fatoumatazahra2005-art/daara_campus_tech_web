@@ -14,6 +14,7 @@ export interface Formule {
   limite_chapitres_essai: number | null;
   active: boolean;
   abonnements_count?: number;
+  periodes_count?: number;
 }
 
 export interface DonneesFormule {

@@ -1,3 +1,4 @@
+
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,12 @@ import { finalize } from 'rxjs';
 
 import { messageErreur as texteErreur } from '../../../../core/interceptors/error.interceptor';
 import { FormuleAdminService } from '../../../../core/services/formule-admin.service';
-import { DonneesFormule, Formule, PERIODICITES, Periodicite } from '../../../../core/models/formule.model';
+import {
+  DonneesFormule,
+  Formule,
+  PERIODICITES,
+  Periodicite,
+} from '../../../../core/models/formule.model';
 import { Confirmation } from '../../../../shared/confirmation/confirmation';
 
 type FiltreEtat = 'TOUTES' | 'ACTIVES' | 'INACTIVES';
@@ -56,7 +62,14 @@ export class FormulesComponent implements OnInit {
     this.formules().filter((x) => {
       if (this.filtreEtat() === 'ACTIVES' && !x.active) return false;
       if (this.filtreEtat() === 'INACTIVES' && x.active) return false;
-      if (this.filtrePeriodicite() && x.periodicite !== this.filtrePeriodicite()) return false;
+
+      if (
+        this.filtrePeriodicite() &&
+        x.periodicite !== this.filtrePeriodicite()
+      ) {
+        return false;
+      }
+
       return true;
     }),
   );
@@ -67,10 +80,22 @@ export class FormulesComponent implements OnInit {
     { valeur: 'INACTIVES', libelle: 'Retirées' },
   ];
 
-  /** Formule en cours de modification déjà souscrite : prix, périodicité et échéances figés. */
+  /**
+   * Une formule déjà utilisée ne peut plus modifier ses conditions commerciales.
+   * Elle est considérée comme utilisée si elle possède des abonnements
+   * ou des périodes d'abonnement.
+   */
   conditionsFigees = computed(() => {
     const cible = this.edition();
-    return cible !== null && cible !== 'nouvelle' && (cible.abonnements_count ?? 0) > 0;
+
+    return (
+      cible !== null &&
+      cible !== 'nouvelle' &&
+      (
+        (cible.abonnements_count ?? 0) > 0 ||
+        (cible.periodes_count ?? 0) > 0
+      )
+    );
   });
 
   ngOnInit(): void {
@@ -80,6 +105,7 @@ export class FormulesComponent implements OnInit {
   charger(): void {
     this.chargement.set(true);
     this.erreur.set('');
+
     this.service
       .lister()
       .pipe(finalize(() => this.chargement.set(false)))
@@ -92,12 +118,20 @@ export class FormulesComponent implements OnInit {
   // ============== Affichage ==============
 
   suffixe(x: { periodicite: Periodicite | null }): string {
-    return x.periodicite ? PERIODICITES[x.periodicite].suffixe : '';
+    return x.periodicite
+      ? PERIODICITES[x.periodicite].suffixe
+      : '';
   }
 
   /** Prix ramené au mois, pour comparer les formules. */
-  prixMensuel(x: { prix: number; periodicite: Periodicite | null }): number | null {
-    if (!x.periodicite || x.periodicite === 'MENSUEL') return null;
+  prixMensuel(x: {
+    prix: number;
+    periodicite: Periodicite | null;
+  }): number | null {
+    if (!x.periodicite || x.periodicite === 'MENSUEL') {
+      return null;
+    }
+
     return Math.round(+x.prix / PERIODICITES[x.periodicite].mois);
   }
 
@@ -110,9 +144,9 @@ export class FormulesComponent implements OnInit {
       periodicite: 'MENSUEL',
       prix: 0,
       nb_echeances_max: 1,
-      quota_hors_ligne: 5,
-      jours_essai: 7,
-      limite_chapitres_essai: 3,
+      quota_hors_ligne: 0,
+      jours_essai: 0,
+      limite_chapitres_essai: null,
       active: true,
     };
   }
@@ -129,11 +163,12 @@ export class FormulesComponent implements OnInit {
       periodicite: x.periodicite ?? 'MENSUEL',
       prix: +x.prix,
       nb_echeances_max: x.nb_echeances_max ?? 1,
-      quota_hors_ligne: x.quota_hors_ligne,
-      jours_essai: x.jours_essai,
+      quota_hors_ligne: x.quota_hors_ligne ?? 0,
+      jours_essai: x.jours_essai ?? 0,
       limite_chapitres_essai: x.limite_chapitres_essai,
       active: x.active,
     };
+
     this.preparer(x);
   }
 
@@ -144,93 +179,209 @@ export class FormulesComponent implements OnInit {
   }
 
   fermer(): void {
-    if (!this.enregistrement()) this.edition.set(null);
+    if (!this.enregistrement()) {
+      this.edition.set(null);
+    }
   }
 
   effacer(champ: string): void {
     if (!this.erreurs()[champ]) return;
+
     const copie = { ...this.erreurs() };
     delete copie[champ];
     this.erreurs.set(copie);
   }
 
   private nombreOuNull(v: unknown): number | null {
-    return v === null || v === undefined || v === '' ? null : +v;
+    return v === null || v === undefined || v === ''
+      ? null
+      : +v;
   }
 
   enregistrer(): void {
     const e: Record<string, string> = {};
+
     const libelle = this.f.libelle.trim().replace(/\s+/g, ' ');
-    if (!(+this.f.nb_echeances_max >= 1 && +this.f.nb_echeances_max <= 3)) e['nb_echeances_max'] = 'Entre 1 et 3.';
-    if (this.f.periodicite === 'MENSUEL' && +this.f.nb_echeances_max > 1) {
-      e['nb_echeances_max'] = 'Une formule mensuelle se paie en une seule fois.';
+
+    // Validation du libellé.
+    if (!libelle) {
+      e['libelle'] = 'Le libellé est obligatoire.';
     }
-    if ((+(this.f.jours_essai ?? 0)) > 0 && !(+(this.f.limite_chapitres_essai ?? 0) >= 1)) {
-      e['limite_chapitres_essai'] = 'Indiquez combien de chapitres sont accessibles pendant l’essai.';
+
+    // Validation du prix.
+    if (!Number.isFinite(+this.f.prix) || +this.f.prix <= 0) {
+      e['prix'] = 'Le prix doit être supérieur à zéro.';
     }
-    const cible = this.edition();
-    const doublon = this.formules().find(
-      (x) => x.libelle.trim().toLowerCase() === libelle.toLowerCase() && (cible === 'nouvelle' || x.id !== cible?.id),
+
+    // Validation du nombre d'échéances.
+    if (
+      !Number.isInteger(+this.f.nb_echeances_max) ||
+      +this.f.nb_echeances_max < 1 ||
+      +this.f.nb_echeances_max > 3
+    ) {
+      e['nb_echeances_max'] = 'Le nombre d’échéances doit être compris entre 1 et 3.';
+    }
+
+    if (
+      this.f.periodicite === 'MENSUEL' &&
+      +this.f.nb_echeances_max > 1
+    ) {
+      e['nb_echeances_max'] =
+        'Une formule mensuelle se paie en une seule fois.';
+    }
+
+    // Validation du quota hors ligne.
+    const quota = this.nombreOuNull(this.f.quota_hors_ligne);
+
+    if (
+      quota === null ||
+      !Number.isInteger(quota) ||
+      quota < 0
+    ) {
+      e['quota_hors_ligne'] =
+        'Le quota hors ligne doit être un nombre entier positif ou nul.';
+    }
+
+    // Validation de l'essai.
+    const joursEssai = this.nombreOuNull(this.f.jours_essai);
+    let limiteChapitres = this.nombreOuNull(
+      this.f.limite_chapitres_essai,
     );
-    if (doublon) e['libelle'] = `Une formule « ${doublon.libelle} » existe déjà.`;
+
+    if (
+      joursEssai === null ||
+      !Number.isInteger(joursEssai) ||
+      joursEssai < 0
+    ) {
+      e['jours_essai'] =
+        'La durée de l’essai doit être un nombre entier positif ou nul.';
+    }
+
+    if (joursEssai !== null && joursEssai > 0) {
+      if (
+        limiteChapitres === null ||
+        !Number.isInteger(limiteChapitres) ||
+        limiteChapitres < 1
+      ) {
+        e['limite_chapitres_essai'] =
+          'Indiquez combien de chapitres sont accessibles pendant l’essai.';
+      }
+    } else {
+      // Sans essai, aucune limite de chapitres d'essai.
+      limiteChapitres = null;
+    }
+
+    // Vérification du doublon de libellé.
+    const cible = this.edition();
+
+    const doublon = this.formules().find(
+      (x) =>
+        x.libelle.trim().toLowerCase() === libelle.toLowerCase() &&
+        (cible === 'nouvelle' || x.id !== cible?.id),
+    );
+
+    if (doublon) {
+      e['libelle'] = `Une formule « ${doublon.libelle} » existe déjà.`;
+    }
 
     this.erreurs.set(e);
+
     if (Object.keys(e).length) return;
 
+    // Préparation des données à envoyer à Laravel.
     const donnees: DonneesFormule = {
       libelle,
       description: this.f.description?.trim() || null,
       periodicite: this.f.periodicite,
       prix: +this.f.prix,
       nb_echeances_max: +this.f.nb_echeances_max,
-      quota_hors_ligne: this.nombreOuNull(this.f.quota_hors_ligne),
-      jours_essai: this.nombreOuNull(this.f.jours_essai),
-      limite_chapitres_essai: this.nombreOuNull(this.f.limite_chapitres_essai),
+      quota_hors_ligne: quota,
+      jours_essai: joursEssai,
+      limite_chapitres_essai: limiteChapitres,
       active: this.f.active,
     };
 
-    const requete = cible === 'nouvelle' || cible === null
-      ? this.service.creer(donnees)
-      : this.service.modifier(cible.id, donnees);
+    const requete =
+      cible === 'nouvelle' || cible === null
+        ? this.service.creer(donnees)
+        : this.service.modifier(cible.id, donnees);
 
     this.enregistrement.set(true);
-    requete.pipe(finalize(() => this.enregistrement.set(false))).subscribe({
-      next: () => {
-        this.snack.open(cible === 'nouvelle' ? `Formule « ${libelle} » créée.` : 'Formule mise à jour.', 'OK', { duration: 3000 });
-        this.edition.set(null);
-        this.charger();
-      },
-      error: (err: HttpErrorResponse) => {
-        const champs = err.error?.errors as Record<string, string[]> | undefined;
-        if (err.status === 422 && champs) {
-          // periodicite_id → affiché sous le choix de périodicité.
-          this.erreurs.set(Object.fromEntries(
-            Object.entries(champs).map(([k, v]) => [k === 'periodicite_id' ? 'periodicite' : k, v[0]]),
-          ));
-        } else {
-          this.erreurForm.set(texteErreur(err));
-        }
-      },
-    });
+
+    requete
+      .pipe(finalize(() => this.enregistrement.set(false)))
+      .subscribe({
+        next: () => {
+          this.snack.open(
+            cible === 'nouvelle'
+              ? `Formule « ${libelle} » créée.`
+              : 'Formule mise à jour.',
+            'OK',
+            { duration: 3000 },
+          );
+
+          this.edition.set(null);
+          this.charger();
+        },
+
+        error: (err: HttpErrorResponse) => {
+          const champs = err.error?.errors as
+            | Record<string, string[]>
+            | undefined;
+
+          if (err.status === 422 && champs) {
+            // periodicite_id → affiché sous le choix de périodicité.
+            this.erreurs.set(
+              Object.fromEntries(
+                Object.entries(champs).map(([k, v]) => [
+                  k === 'periodicite_id' ? 'periodicite' : k,
+                  v[0],
+                ]),
+              ),
+            );
+          } else {
+            this.erreurForm.set(texteErreur(err));
+          }
+        },
+      });
   }
 
   // ============== Mise en vente / retrait ==============
 
   basculerActive(x: Formule): void {
     this.basculeEnCours.set(x.id);
+
     this.service
       .modifier(x.id, { active: !x.active })
       .pipe(finalize(() => this.basculeEnCours.set(null)))
       .subscribe({
         next: (maj) => {
-          this.formules.update((l) => l.map((y) => (y.id === x.id ? { ...y, ...maj, abonnements_count: y.abonnements_count } : y)));
+          this.formules.update((liste) =>
+            liste.map((y) =>
+              y.id === x.id
+                ? {
+                  ...y,
+                  ...maj,
+                  abonnements_count: y.abonnements_count,
+                  periodes_count: y.periodes_count,
+                }
+                : y,
+            ),
+          );
+
           this.snack.open(
-            maj.active ? `« ${x.libelle} » est de nouveau en vente.` : `« ${x.libelle} » est retirée de la vente. Les abonnés actuels ne sont pas affectés.`,
+            maj.active
+              ? `« ${x.libelle} » est de nouveau en vente.`
+              : `« ${x.libelle} » est retirée de la vente. Les abonnés actuels ne sont pas affectés.`,
             'OK',
             { duration: 4000 },
           );
         },
-        error: (err) => this.snack.open(texteErreur(err), 'Fermer', { duration: 6000 }),
+
+        error: (err) =>
+          this.snack.open(texteErreur(err), 'Fermer', {
+            duration: 6000,
+          }),
       });
   }
 
@@ -238,20 +389,35 @@ export class FormulesComponent implements OnInit {
 
   confirmerSuppression(): void {
     const x = this.aSupprimer();
+
     if (!x) return;
+
     this.suppressionEnCours.set(true);
+
     this.service
       .supprimer(x.id)
       .pipe(finalize(() => this.suppressionEnCours.set(false)))
       .subscribe({
         next: () => {
           this.aSupprimer.set(null);
-          this.formules.update((l) => l.filter((y) => y.id !== x.id));
-          this.snack.open(`« ${x.libelle} » supprimée.`, 'OK', { duration: 3000 });
+
+          this.formules.update((liste) =>
+            liste.filter((y) => y.id !== x.id),
+          );
+
+          this.snack.open(
+            `« ${x.libelle} » supprimée.`,
+            'OK',
+            { duration: 3000 },
+          );
         },
+
         error: (err) => {
           this.aSupprimer.set(null);
-          this.snack.open(texteErreur(err), 'Fermer', { duration: 6000 });
+
+          this.snack.open(texteErreur(err), 'Fermer', {
+            duration: 6000,
+          });
         },
       });
   }

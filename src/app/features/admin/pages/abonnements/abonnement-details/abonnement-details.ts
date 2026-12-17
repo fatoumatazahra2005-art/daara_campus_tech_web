@@ -41,18 +41,35 @@ export class AbonnementDetails implements OnInit {
   );
 
   /** Période qui contient aujourd'hui, sinon la plus récente. */
-  periodeCourante = computed<PeriodeAbonnement | null>(() => {
-    const aujourdhui = new Date().toISOString().slice(0, 10);
-    const liste = this.periodes();
-    return liste.find((p) => p.date_debut <= aujourdhui && aujourdhui <= p.date_fin) ?? liste[0] ?? null;
-  });
+  periodeCourante = computed<PeriodeAbonnement | null>(
+    () => this.periodeEnCours() ?? this.periodes()[0] ?? null,
+  );
 
+  /** Jours restants : uniquement si une période est réellement en cours. */
   joursRestants = computed<number | null>(() => {
-    const p = this.periodeCourante();
+    const p = this.periodeEnCours();
     if (!p) return null;
-    const fin = new Date(p.date_fin + 'T23:59:59').getTime();
+    const fin = new Date(p.date_fin.slice(0, 10) + 'T23:59:59').getTime();
     return Math.max(0, Math.ceil((fin - Date.now()) / 86_400_000));
   });
+  private aujourdhui(): string {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  /** Statut d'une période selon la date du jour. */
+  statutPeriode(p: PeriodeAbonnement): 'A_VENIR' | 'EN_COURS' | 'TERMINEE' {
+    const j = this.aujourdhui();
+    const debut = p.date_debut.slice(0, 10);
+    const fin = p.date_fin.slice(0, 10);
+    if (j < debut) return 'A_VENIR';
+    if (j > fin) return 'TERMINEE';
+    return 'EN_COURS';
+  }
+
+  /** Période qui contient réellement aujourd'hui (null si aucune). */
+  periodeEnCours = computed<PeriodeAbonnement | null>(() =>
+    this.periodes().find((p) => this.statutPeriode(p) === 'EN_COURS') ?? null,
+  );
 
   tousLesPaiements = computed<PaiementAbonnement[]>(() => this.periodes().flatMap((p) => p.paiements ?? []));
 
